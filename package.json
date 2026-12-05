@@ -6,8 +6,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite build --watch --mode development",
-    "build": "vite build",
-    "postbuild": "tsx scripts/post-build.ts",
+    "build": "vite build && tsx scripts/post-build.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {

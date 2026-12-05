@@ -11,6 +11,7 @@ export default defineConfig({
   plugins: [
     webExtension({
       manifest: "manifest.json",
+      skipManifestValidation: true,
     }),
   ],
   build: {
