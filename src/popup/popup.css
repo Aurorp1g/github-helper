@@ -7,13 +7,14 @@
 }
 
 body {
-  width: 320px;
-  background: #161b22;
+  width: 340px;
+  background: #0d1117;
   color: #e6edf3;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC",
     Helvetica, Arial, sans-serif;
   font-size: 13px;
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
 }
 
 .header {
@@ -21,28 +22,31 @@ body {
   align-items: center;
   gap: 12px;
   padding: 16px;
-  border-bottom: 1px solid #30363d;
+  border-bottom: 1px solid #21262d;
 }
 
 .logo {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
+  width: 32px;
+  height: 32px;
+  border: 1px solid #30363d;
+  border-radius: 6px;
   object-fit: cover;
 }
 
 .title h1 {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
+  letter-spacing: 0.01em;
 }
 
 .title p {
+  margin-top: 2px;
   font-size: 11px;
   color: #8b949e;
 }
 
 .settings {
-  padding: 8px 0;
+  padding: 4px 0 8px;
 }
 
 .setting {
@@ -50,17 +54,24 @@ body {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 10px 16px;
+  padding: 12px 16px;
+  box-shadow: inset 2px 0 0 transparent;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.setting + .setting {
+  border-top: 1px solid #21262d;
 }
 
 .setting:hover {
-  background: #1c2128;
+  background: #161b22;
+  box-shadow: inset 2px 0 0 #4f8cc9;
 }
 
 .setting-info {
   display: flex;
+  min-width: 0;
   flex-direction: column;
 }
 
@@ -70,6 +81,7 @@ body {
 }
 
 .setting-desc {
+  margin-top: 1px;
   font-size: 11px;
   color: #8b949e;
 }
@@ -83,7 +95,7 @@ body {
   border-radius: 999px;
   background: #30363d;
   cursor: pointer;
-  transition: background-color 0.15s ease;
+  transition: background-color 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .switch::after {
@@ -95,7 +107,11 @@ body {
   height: 16px;
   border-radius: 50%;
   background: #e6edf3;
-  transition: transform 0.15s ease;
+  transition: transform 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.switch:hover:not(:checked) {
+  background: #3d444d;
 }
 
 .switch:checked {
@@ -112,12 +128,15 @@ body {
 }
 
 .footer {
+  padding: 12px 16px 14px;
+  border-top: 1px solid #21262d;
+}
+
+.footer-actions {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px 16px;
-  border-top: 1px solid #30363d;
 }
 
 .refresh {
@@ -126,18 +145,77 @@ body {
   border-radius: 6px;
   background: #21262d;
   color: #e6edf3;
-  font-size: 12px;
   font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
   cursor: pointer;
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .refresh:hover {
+  border-color: #4f8cc9;
   background: #30363d;
-  border-color: #8b949e;
+}
+
+.refresh:active {
+  background: #282e36;
+}
+
+.refresh:focus-visible {
+  outline: 2px solid #4f8cc9;
+  outline-offset: 2px;
 }
 
 .hint {
   font-size: 11px;
   color: #8b949e;
+}
+
+.footer-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid #21262d;
+}
+
+.author-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #8b949e;
+  font-size: 11px;
+  text-decoration: none;
+  transition: color 0.15s ease;
+}
+
+.author-link svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+
+.author-link:hover {
+  color: #4f8cc9;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.author-link:focus-visible {
+  border-radius: 3px;
+  outline: 2px solid #4f8cc9;
+  outline-offset: 2px;
+}
+
+.version {
+  font-size: 11px;
+  color: #6e7681;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none;
+  }
 }

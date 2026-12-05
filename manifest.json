@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "GitHub Helper",
-  "version": "1.0.0",
-  "description": "GitHub 界面美化（GitHub Dark 主题）与界面中文化。",
+  "version": "1.0.1",
+  "description": "一个github助手，提供多种功能增强GitHub体验",
   "permissions": [
     "storage"
   ],

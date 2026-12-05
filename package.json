@@ -1,7 +1,7 @@
 {
   "name": "github-helper",
-  "version": "1.0.0",
-  "description": "GitHub 界面美化与中文化浏览器扩展",
+  "version": "1.0.1",
+  "description": "一个github助手，提供多种功能增强GitHub体验",
   "author": "Aurorp1g",
   "type": "module",
   "scripts": {

@@ -9,6 +9,9 @@ const translationToggle = document.getElementById(
   "toggle-translation"
 ) as HTMLInputElement;
 const refreshButton = document.getElementById("refresh-page") as HTMLButtonElement;
+const versionBadge = document.getElementById("version") as HTMLElement;
+
+versionBadge.textContent = `v${chrome.runtime.getManifest().version}`;
 
 function bindToggle(
   element: HTMLInputElement,
