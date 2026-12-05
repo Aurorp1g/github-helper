@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<!-- GitHub Helper - 弹出窗口
+     作者：Aurorp1g -->
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <title>GitHub Helper</title>
+  <link rel="stylesheet" href="./popup.css" />
+</head>
+<body>
+  <header class="header">
+    <img class="logo" src="../../icons/icon128.png" alt="GitHub Helper" />
+    <div class="title">
+      <h1>GitHub Helper</h1>
+      <p>界面美化 · 界面中文化</p>
+    </div>
+  </header>
+
+  <main class="settings">
+    <label class="setting">
+      <div class="setting-info">
+        <span class="setting-name">界面美化</span>
+        <span class="setting-desc">应用 GitHub Dark 深色主题</span>
+      </div>
+      <input type="checkbox" id="toggle-theme" class="switch" />
+    </label>
+
+    <label class="setting">
+      <div class="setting-info">
+        <span class="setting-name">界面中文化</span>
+        <span class="setting-desc">将 GitHub 界面翻译为中文</span>
+      </div>
+      <input type="checkbox" id="toggle-translation" class="switch" />
+    </label>
+  </main>
+
+  <footer class="footer">
+    <button type="button" id="refresh-page" class="refresh">刷新页面</button>
+    <span class="hint">设置即时生效</span>
+  </footer>
+
+  <script type="module" src="./popup.ts"></script>
+</body>
+</html>
