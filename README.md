@@ -93,7 +93,7 @@
 | 子功能 | 说明 |
 |:---|:---|
 | **Raw 加速** | 文件页 Raw 按钮右侧追加一排加速节点，点击即通过加速源打开原始文件 |
-| **单文件快捷下载** | 文件列表悬停时把文件图标替换为 ☁ 下载图标，`Alt + 左键` 或右键「另存为」直接下载 |
+| **单文件快捷下载** | 文件列表悬停时把文件图标替换为 ☁ 下载图标，左键点击即可通过加速源直接下载（`chrome.downloads` 跨域下载），中键或 `Ctrl + 左键` 可打开原始链接 |
 | **Git Clone 加速** | 为 HTTPS 与 SSH 克隆地址追加多条加速命令，点击文字即可复制 |
 | **Release 加速** | 在 Release 附件行尾追加多个加速下载按钮 |
 | **Download ZIP 加速** | 为仓库首页的 Download ZIP 入口追加加速副本 |
@@ -419,7 +419,7 @@ pnpm userstyle -- theme.user.css --config theme.config.json --out-dir styles/
 1. **词库文件** - `src/i18n/locals.js` 包含静态翻译词典与正则规则，`src/i18n/locals.d.ts` 提供类型声明
 2. **构建产物** - `dist/` 目录可直接加载为浏览器扩展
 3. **主题样式** - `src/theme/styles/` 下为已编译好的成品 CSS，运行时按域名直接注入，构建阶段无需再编译
-4. **权限说明** - 申请 `storage`（设置持久化）、`management`（读取与屏蔽其他扩展）、`tabs`（读取当前标签页 URL）三项权限，并包含一个后台 Service Worker；不发起任何网络请求（加速链接由浏览器直接访问）
+4. **权限说明** - 申请 `storage`（设置持久化）、`management`（读取与屏蔽其他扩展）、`tabs`（读取当前标签页 URL）、`downloads`（单文件快捷下载跨域下载）四项权限，并包含一个后台 Service Worker；不发起任何网络请求（加速链接由浏览器直接访问）
 5. **兼容性** - 仅支持 Manifest V3 (Chromium 88+)
 6. **第三方来源** - 高速下载模块移植自 [XIU2/UserScript](https://github.com/XIU2/UserScript) 的 GithubEnhanced-High-Speed-Download，遵循 GPL-3.0，相关文件头部已保留来源声明；公益加速源可用性由各提供方决定，失效节点会持续调整
 7. **作用域限制** - 高速下载仅在 `github.com` 生效，Gist / Status / Skills / Education 等子域只启用主题、翻译与大纲

@@ -22,6 +22,7 @@ const RELEASE_CLASS = "XIU2-RS";
 const RELEASE_STYLE_CLASS = "XIU2-RS-style";
 const ZIP_CLASS = "XIU2-ZIP";
 const COLOR_STYLE_ID = "XIU2-Github";
+const DOWNLOAD_MESSAGE_TYPE = "github-helper:download";
 
 const QUICK_ICON_SELECTOR = `div.Box-row svg.octicon.octicon-file, .react-directory-filename-column>svg.color-fg-muted, div.Box-row img.${AURORA_ICON_CLASS}:not([data-gh-aurora-folder]), .react-directory-filename-column>img.${AURORA_ICON_CLASS}:not([data-gh-aurora-folder])`;
 const ROW_ICON_SELECTOR = `svg.octicon.octicon-file, svg.color-fg-muted, img.${AURORA_ICON_CLASS}`;
@@ -58,6 +59,11 @@ interface QuickBinding {
   out: (event: Event) => void;
 }
 
+interface QuickLinkBinding {
+  link: HTMLAnchorElement;
+  handler: (event: MouseEvent) => void;
+}
+
 let activeSettings: Settings | null = null;
 let enabled = false;
 let observer: MutationObserver | null = null;
@@ -67,6 +73,7 @@ let listenersRegistered = false;
 const modifiedInputs: ModifiedInput[] = [];
 const copyBindings: CopyBinding[] = [];
 const quickBindings: QuickBinding[] = [];
+const quickLinkBindings: QuickLinkBinding[] = [];
 
 export function isDownloadAccelerationEnabled(settings: Settings): boolean {
   return (
@@ -448,12 +455,52 @@ function addRawDownLink(): void {
     file.insertAdjacentHTML(
       "afterend",
       `<a href="${attr(url)}" download="${attr(name)}" target="_blank" rel="noreferrer noopener nofollow" class="${QUICK_LINK_CLASS}" style="display: none;" title="${attr(
-        `「${source[1]}」\n\n[Alt + 左键点击] 或 [右键 - 另存为...] 下载文件。\n注意：鼠标点击 [☁] 图标，而不是左侧的文件名！\n\n${source[2]}\n\n${QUICK_DOWNLOAD_TIP}`
+        `「${source[1]}」\n\n左键点击 [☁] 图标即可直接下载文件；[中键] 或 [Ctrl + 左键] 会在新标签页打开原始链接。\n注意：鼠标点击 [☁] 图标，而不是左侧的文件名！\n\n${source[2]}\n\n${QUICK_DOWNLOAD_TIP}`
       )}">${SVG_CLOUD}</a>`
     );
 
+    const link = file.nextElementSibling;
+    if (link instanceof HTMLAnchorElement && link.classList.contains(QUICK_LINK_CLASS)) {
+      bindQuickDownloadLink(link, name, url);
+    }
+
     bindQuickDownloadRow(row);
   });
+}
+
+function bindQuickDownloadLink(
+  link: HTMLAnchorElement,
+  name: string,
+  url: string
+): void {
+  const handler = (event: MouseEvent): void => {
+    if (
+      event.button !== 0 ||
+      event.ctrlKey ||
+      event.metaKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    event.preventDefault();
+    event.stopPropagation();
+    requestDownload(url, name);
+  };
+
+  link.addEventListener("click", handler);
+  quickLinkBindings.push({ link, handler });
+}
+
+function requestDownload(url: string, filename: string): void {
+  chrome.runtime.sendMessage(
+    { type: DOWNLOAD_MESSAGE_TYPE, url, filename },
+    response => {
+      if (chrome.runtime.lastError || !response?.ok) {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+    }
+  );
 }
 
 function rebindQuickDownload(): void {
@@ -589,6 +636,11 @@ function cleanup(): void {
     setRowIconsVisible(binding.row, true);
   }
   quickBindings.length = 0;
+
+  for (const binding of quickLinkBindings) {
+    binding.link.removeEventListener("click", binding.handler);
+  }
+  quickLinkBindings.length = 0;
 
   document.getElementById(COLOR_STYLE_ID)?.remove();
 }

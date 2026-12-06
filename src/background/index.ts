@@ -8,6 +8,38 @@ import { loadSettings } from "../lib/settings";
 
 const RUNTIME_KEY = "github_blocked_runtime";
 const GITHUB_DOMAINS = ["github.com", "githubstatus.com", "github.io"];
+const DOWNLOAD_MESSAGE_TYPE = "github-helper:download";
+
+function sanitizeFilename(filename: unknown): string | undefined {
+  if (typeof filename !== "string") return undefined;
+  const cleaned = filename.replace(/[\u0000-\u001f\\/:*?"<>|]/g, "_").trim();
+  return cleaned || undefined;
+}
+
+chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
+  if (!message || message.type !== DOWNLOAD_MESSAGE_TYPE) return undefined;
+
+  const url = typeof message.url === "string" ? message.url : "";
+  if (!/^https?:/i.test(url)) {
+    sendResponse({ ok: false, error: "invalid-url" });
+    return undefined;
+  }
+
+  chrome.downloads.download(
+    {
+      url,
+      filename: sanitizeFilename(message.filename),
+      conflictAction: "uniquify",
+      saveAs: false,
+    },
+    downloadId => {
+      const error = chrome.runtime.lastError?.message;
+      sendResponse({ ok: downloadId !== undefined && !error, error });
+    }
+  );
+
+  return true;
+});
 
 async function getActiveUrl(): Promise<string | undefined> {
   try {
