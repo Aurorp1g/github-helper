@@ -2,7 +2,7 @@
 
 [![version](https://img.shields.io/badge/version-1.0.1-blue.svg)](https://github.com/Aurorp1g/github-helper)
 [![Manifest](https://img.shields.io/badge/Manifest-V3-green.svg)](https://developer.chrome.com/docs/extensions/mv3/intro/)
-[![license](https://img.shields.io/badge/license-MIT-orange.svg)](LICENSE)
+[![license](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 
 <p align="center">
   <img src="icons/icon128.png" width="128" height="128" alt="GitHub Helper Logo" />
@@ -253,7 +253,7 @@ pnpm userstyle -- theme.user.css --config theme.config.json --out-dir styles/
 
 ## 📄 开源协议
 
-本项目基于 [MIT](LICENSE) 开源协议发布。
+本项目基于 [GNU GPL v3](LICENSE) 开源协议发布。
 
 ---
 
