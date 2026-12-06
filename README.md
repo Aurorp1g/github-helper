@@ -177,51 +177,51 @@ pnpm typecheck
 
 ```
 .
-├── manifest.json                # 📋 扩展清单文件 (Manifest V3)
-├── tsconfig.json                # 📝 TypeScript 配置
-├── vite.config.ts               # ⚙️  Vite 构建配置
-├── package.json                 # 📦 项目配置
+├── manifest.json                # 扩展清单文件 (Manifest V3)
+├── tsconfig.json                # TypeScript 配置
+├── vite.config.ts               # Vite 构建配置
+├── package.json                 # 项目配置
 ├── scripts/
-│   ├── clean-icons.ts           # 🧹 清理 Aurora 图标生成产物（保留静态图标）
-│   ├── generate-icons.ts        # 🗂️ 图标生成入口（基础图标 / 展开态 / 克隆 / theme.json）
-│   ├── aurora-icons/            #    Aurora 图标主题生成逻辑（移植自原插件，MIT）
-│   ├── post-build.ts            # 🔧 构建后处理（图标复制、清单规范化）
-│   └── userstyle.ts             # 🧰 UserCSS 通用编译器
+│   ├── clean-icons.ts           # 清理 Aurora 图标生成产物（保留静态图标）
+│   ├── generate-icons.ts        # 图标生成入口（基础图标 / 展开态 / 克隆 / theme.json）
+│   ├── aurora-icons/            # Aurora 图标主题生成逻辑（移植自原插件，MIT）
+│   ├── post-build.ts            # 构建后处理（图标复制、清单规范化）
+│   └── userstyle.ts             # UserCSS 通用编译器
 ├── src/
-│   ├── background/              # 🛡️ 后台服务
-│   │   └── index.ts             #    按当前标签页动态屏蔽 / 恢复所选扩展
-│   ├── content/                 # 📝 内容脚本
-│   │   └── index.ts             #    入口：读取设置、装配各功能模块
-│   ├── i18n/                    # 🌐 界面中文化
-│   │   ├── engine.ts            #    翻译引擎
-│   │   ├── locals.js            #    I18N 词库（纯数据）
-│   │   └── locals.d.ts          #    I18N 类型声明
-│   ├── theme/                   # 🎨 界面美化
-│   │   ├── index.ts             #    主题注入与移除
-│   │   └── styles/              #    编译好的静态主题 CSS
-│   │       ├── github.css       #      github.com
-│   │       ├── gist.css         #      gist.github.com
-│   │       └── status.css       #      githubstatus.com
-│   ├── toc/                     # 📑 README 大纲
-│   │   └── index.ts             #    悬浮目录的挂载、渲染与滚动高亮
-│   ├── file-icons/              # 🗂️ 文件图标
-│   │   └── index.ts             #    图标匹配、替换与明暗主题切换
-│   ├── readme-translate/        # 📝 README 翻译
-│   │   └── index.ts             #    翻译按钮注入、文本收集与译文还原
-│   ├── download/                # 🚀 高速下载
-│   │   ├── index.ts             #    Raw / Clone / Release / ZIP 注入与生命周期
-│   │   └── sources.ts           #    公益加速源数据与随机负载均衡
-│   ├── popup/                   # 🪟 弹出窗口
-│   │   ├── popup.html           #    分组式 HTML 结构
-│   │   ├── popup.css            #    深色样式表（设计令牌驱动）
-│   │   └── popup.ts             #    声明式开关绑定与加速源列表
-│   └── lib/                     # 📚 工具库
-│       ├── extensions.ts        #    扩展检测与 GitHub 域名匹配
-│       └── settings.ts          #    设置读写与默认值
-├── icons/                       # 🖼️  扩展图标
-├── assets/                      # 🗂️  静态资源
-│   └── aurora-icons/            #    Aurora 图标主题（静态 SVG + 构建时生成的克隆 / 展开态 / theme.json，MIT）
-└── dist/                        # 📤 构建输出目录
+│   ├── background/              # 后台服务
+│   │   └── index.ts             # 按当前标签页动态屏蔽 / 恢复所选扩展
+│   ├── content/                 # 内容脚本
+│   │   └── index.ts             # 入口：读取设置、装配各功能模块
+│   ├── i18n/                    # 界面中文化
+│   │   ├── engine.ts            # 翻译引擎
+│   │   ├── locals.js            # I18N 词库（纯数据）
+│   │   └── locals.d.ts          # I18N 类型声明
+│   ├── theme/                   # 界面美化
+│   │   ├── index.ts             # 主题注入与移除
+│   │   └── styles/              # 编译好的静态主题 CSS
+│   │       ├── github.css       # github.com
+│   │       ├── gist.css         # gist.github.com
+│   │       └── status.css       # githubstatus.com
+│   ├── toc/                     # README 大纲
+│   │   └── index.ts             # 悬浮目录的挂载、渲染与滚动高亮
+│   ├── file-icons/              # 文件图标
+│   │   └── index.ts             # 图标匹配、替换与明暗主题切换
+│   ├── readme-translate/        # README 翻译
+│   │   └── index.ts             # 翻译按钮注入、文本收集与译文还原
+│   ├── download/                # 高速下载
+│   │   ├── index.ts             # Raw / Clone / Release / ZIP 注入与生命周期
+│   │   └── sources.ts           # 公益加速源数据与随机负载均衡
+│   ├── popup/                   # 弹出窗口
+│   │   ├── popup.html           # 分组式 HTML 结构
+│   │   ├── popup.css            # 深色样式表（设计令牌驱动）
+│   │   └── popup.ts             # 声明式开关绑定与加速源列表
+│   └── lib/                     # 工具库
+│       ├── extensions.ts        # 扩展检测与 GitHub 域名匹配
+│       └── settings.ts          # 设置读写与默认值
+├── icons/                       # 扩展图标
+├── assets/                      # 静态资源
+│   └── aurora-icons/            # Aurora 图标主题（静态 SVG + 构建时生成的克隆 / 展开态 / theme.json，MIT）
+└── dist/                        # 构建输出目录
 ```
 
 ## 🔑 核心模块
