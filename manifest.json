@@ -4,8 +4,14 @@
   "version": "1.0.1",
   "description": "一个github助手，提供多种功能增强GitHub体验",
   "permissions": [
-    "storage"
+    "storage",
+    "management",
+    "tabs"
   ],
+  "background": {
+    "service_worker": "src/background/index.ts",
+    "type": "module"
+  },
   "content_scripts": [
     {
       "matches": [

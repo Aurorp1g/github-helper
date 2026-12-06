@@ -432,6 +432,77 @@ body::-webkit-scrollbar-thumb:hover {
   box-shadow: 0 0 0 3px var(--accent-border);
 }
 
+.ext-hint {
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-muted);
+}
+
+.ext-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.ext-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ext-icon,
+.ext-avatar {
+  flex: 0 0 auto;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg-emphasis);
+}
+
+.ext-icon {
+  object-fit: contain;
+}
+
+.ext-avatar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--accent);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.ext-meta {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+}
+
+.ext-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 500;
+  color: var(--text);
+}
+
+.ext-desc {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  margin-top: 1px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+.ext-empty {
+  padding: 14px;
+  color: var(--text-dim);
+  font-size: 11px;
+  text-align: center;
+}
+
 .footer {
   position: sticky;
   bottom: 0;

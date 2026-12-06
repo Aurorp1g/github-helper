@@ -3,6 +3,7 @@
  * 作者：Aurorp1g
  */
 import { buildRawSources } from "../download/sources";
+import { listGitHubExtensions, type GitHubExtension } from "../lib/extensions";
 import { loadSettings, saveSetting, type Settings } from "../lib/settings";
 
 type BooleanSettingKey = {
@@ -90,6 +91,113 @@ function populateRawSources(): void {
   }
 }
 
+function updateExtensionCount(count: number): void {
+  const badge = byId<HTMLElement>("ext-count");
+  badge.textContent = count > 0 ? `已屏蔽 ${count} 个` : "选择屏蔽项";
+}
+
+function buildInitialAvatar(name: string): HTMLElement {
+  const avatar = document.createElement("span");
+  avatar.className = "ext-avatar";
+  avatar.textContent = name.trim().charAt(0).toUpperCase() || "?";
+  return avatar;
+}
+
+function buildExtensionIcon(ext: GitHubExtension): HTMLElement {
+  if (!ext.iconUrl) return buildInitialAvatar(ext.name);
+  const image = document.createElement("img");
+  image.className = "ext-icon";
+  image.alt = "";
+  image.src = ext.iconUrl;
+  image.addEventListener("error", () => {
+    image.replaceWith(buildInitialAvatar(ext.name));
+  });
+  return image;
+}
+
+function buildExtensionItem(ext: GitHubExtension): HTMLElement {
+  const item = document.createElement("label");
+  item.className = "setting ext-item";
+
+  const info = document.createElement("span");
+  info.className = "ext-info";
+
+  const meta = document.createElement("span");
+  meta.className = "ext-meta";
+
+  const name = document.createElement("span");
+  name.className = "ext-name";
+  name.textContent = ext.name;
+
+  const desc = document.createElement("span");
+  desc.className = "ext-desc";
+  desc.textContent = ext.description || "无描述";
+
+  meta.append(name, desc);
+  info.append(buildExtensionIcon(ext), meta);
+
+  const toggle = document.createElement("input");
+  toggle.type = "checkbox";
+  toggle.className = "switch";
+  toggle.checked = ext.blocked;
+  toggle.addEventListener("change", () => {
+    void toggleBlockedExtension(ext.id, toggle.checked);
+  });
+
+  item.append(info, toggle);
+  return item;
+}
+
+async function toggleBlockedExtension(
+  id: string,
+  blocked: boolean
+): Promise<void> {
+  if (!currentSettings) return;
+  const current = currentSettings.github_blocked_extensions;
+  const next = blocked
+    ? current.includes(id)
+      ? current
+      : [...current, id]
+    : current.filter(item => item !== id);
+
+  currentSettings.github_blocked_extensions = next;
+  updateExtensionCount(next.length);
+
+  try {
+    await saveSetting("github_blocked_extensions", next);
+  } catch (error) {
+    console.error("[GitHub Helper] 保存扩展屏蔽设置失败", error);
+  }
+}
+
+async function renderExtensions(blockedIds: string[]): Promise<void> {
+  const container = byId<HTMLElement>("extension-list");
+  container.replaceChildren();
+  updateExtensionCount(blockedIds.length);
+
+  let extensions: GitHubExtension[];
+  try {
+    extensions = await listGitHubExtensions(blockedIds);
+  } catch (error) {
+    console.error("[GitHub Helper] 读取扩展列表失败", error);
+    const message = document.createElement("p");
+    message.className = "ext-empty";
+    message.textContent = "无法读取扩展列表，请确认已授予 management 权限";
+    container.append(message);
+    return;
+  }
+
+  if (extensions.length === 0) {
+    const message = document.createElement("p");
+    message.className = "ext-empty";
+    message.textContent = "未检测到在 GitHub 上运行的其他扩展";
+    container.append(message);
+    return;
+  }
+
+  for (const ext of extensions) container.append(buildExtensionItem(ext));
+}
+
 async function init(): Promise<void> {
   try {
     const settings = await loadSettings();
@@ -103,6 +211,7 @@ async function init(): Promise<void> {
     }
 
     populateRawSources();
+    await renderExtensions(settings.github_blocked_extensions);
   } catch (error) {
     console.error("[GitHub Helper] 读取设置失败", error);
   }

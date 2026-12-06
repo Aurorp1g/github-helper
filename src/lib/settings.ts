@@ -15,6 +15,7 @@ export interface Settings {
   custom_raw_url: string;
   custom_clone_url: string;
   custom_download_url: string;
+  github_blocked_extensions: string[];
 }
 
 export const SETTING_KEYS = [
@@ -30,6 +31,7 @@ export const SETTING_KEYS = [
   "custom_raw_url",
   "custom_clone_url",
   "custom_download_url",
+  "github_blocked_extensions",
 ] as const;
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -45,6 +47,7 @@ export const DEFAULT_SETTINGS: Settings = {
   custom_raw_url: "",
   custom_clone_url: "",
   custom_download_url: "",
+  github_blocked_extensions: [],
 };
 
 export async function loadSettings(): Promise<Settings> {
@@ -83,6 +86,7 @@ export async function loadSettings(): Promise<Settings> {
     custom_raw_url: pickString(stored.custom_raw_url),
     custom_clone_url: pickString(stored.custom_clone_url),
     custom_download_url: pickString(stored.custom_download_url),
+    github_blocked_extensions: pickStringArray(stored.github_blocked_extensions),
   };
 }
 
@@ -106,4 +110,9 @@ function pickIndex(value: unknown): number {
 
 function pickString(value: unknown): string {
   return typeof value === "string" ? value : "";
+}
+
+function pickStringArray(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string");
 }

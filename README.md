@@ -8,7 +8,7 @@
   <img src="icons/icon128.png" width="128" height="128" alt="GitHub Helper Logo" />
 </p>
 
-> 🚀 一个扩展，同时解决 GitHub 的「颜值」「语言」与「下载速度」三件事：深色主题美化 + 全站界面中文化 + 高速下载加速
+> 🚀 一个扩展，同时解决 GitHub 的「颜值」「语言」「下载速度」与「扩展干扰」四件事：深色主题美化 + 全站界面中文化 + 高速下载加速 + 第三方扩展屏蔽
 
 ## ✨ 功能特性
 
@@ -21,10 +21,11 @@
 | 📑 **README 大纲** | 在 README / Markdown 文档页右下角生成悬浮目录，滚动高亮当前章节，点击即可跳转 |
 | 🚀 **高速下载** | 为 Raw、Git Clone/SSH、Release、Download ZIP 添加公益加速节点，单文件列表悬停即可一键下载 |
 | 🎛️ **加速源可选** | 内置数十个公益加速源，支持随机负载均衡，也可自定义填入私有加速地址 |
-| 🔧 **可自定义** | 弹出窗口按「界面增强 / 高速下载 / 加速源」三组呈现全部开关，切换即时生效 |
+| 🛡️ **扩展屏蔽** | 自动检测会在 GitHub 页面运行的其他扩展，可勾选屏蔽，仅在访问 GitHub 时生效、离开后自动恢复 |
+| 🔧 **可自定义** | 弹出窗口按「界面增强 / 高速下载 / 加速源 / 扩展管理」四组呈现全部开关，切换即时生效 |
 | 🌙 **优雅注入** | 无侵入式注入，不修改页面结构，保持原生交互与响应式布局 |
 
-## 🧩 四大核心能力
+## 🧩 五大核心能力
 
 ### 1. 界面美化
 
@@ -77,6 +78,16 @@
 - 下载模块仅作用于 `github.com`，不会在 Gist、Status 等子域上注入错误链接
 - 跟随 GitHub 深色 / 浅色 / 自动主题计算按钮配色，与页面融为一体
 - 关闭开关时完整还原：清除注入元素、回填被改写的输入框、解绑全部事件监听
+
+### 5. 扩展屏蔽
+
+基于 `chrome.management` 检测其他扩展是否会注入 GitHub 页面，并允许用户勾选屏蔽：
+
+- 通过扩展的 `hostPermissions` 匹配 `github.com` / `githubstatus.com` / `github.io` 及其子域，判断其是否会在 GitHub 页面运行
+- 弹窗列出检测到的扩展（图标、名称、描述），勾选后写入 `github_blocked_extensions` 并即时生效
+- 后台监听标签页激活、URL 变化与窗口焦点切换，仅在当前标签页属于 GitHub 时屏蔽所选扩展，离开后自动恢复
+- 只恢复「由本扩展禁用」的扩展（记录在 `github_blocked_runtime`），不会误开启用户手动禁用的扩展
+- Chrome 未提供按站点禁用扩展的公开 API，因此屏蔽为全局禁用，靠「仅在 GitHub 页面生效」把影响范围压到最小
 
 ## 📦 安装使用
 
@@ -143,6 +154,8 @@ pnpm typecheck
 │   ├── post-build.ts            # 🔧 构建后处理（图标复制、清单规范化）
 │   └── userstyle.ts             # 🧰 UserCSS 通用编译器
 ├── src/
+│   ├── background/              # 🛡️ 后台服务
+│   │   └── index.ts             #    按当前标签页动态屏蔽 / 恢复所选扩展
 │   ├── content/                 # 📝 内容脚本
 │   │   └── index.ts             #    入口：读取设置、装配四大功能
 │   ├── i18n/                    # 🌐 界面中文化
@@ -165,6 +178,7 @@ pnpm typecheck
 │   │   ├── popup.css            #    深色样式表（设计令牌驱动）
 │   │   └── popup.ts             #    声明式开关绑定与加速源列表
 │   └── lib/                     # 📚 工具库
+│       ├── extensions.ts        #    扩展检测与 GitHub 域名匹配
 │       └── settings.ts          #    设置读写与默认值
 ├── icons/                       # 🖼️  扩展图标
 └── dist/                        # 📤 构建输出目录
@@ -214,6 +228,20 @@ pnpm typecheck
 - `buildRawSources()` / `buildCloneSources()` - 按自定义源插入对应位置
 - `buildDownloadSources()` - 随机洗牌后挑选若干美国节点，自定义源置于首位
 
+### src/background/index.ts - 后台服务
+
+- `syncBlockedExtensions()` - 读取设置与当前标签页 URL，按需屏蔽或恢复所选扩展
+- `isGitHubUrl()` - 判断标签页是否属于 `github.com` / `githubstatus.com` / `github.io` 及其子域
+- `disableExtension()` / `enableExtension()` - 校验 `type`、`mayDisable` 与当前状态后安全开关扩展
+- `getRuntimeDisabled()` / `setRuntimeDisabled()` - 记录由本扩展禁用的 ID，离开 GitHub 时精确恢复
+- `scheduleSync()` - 串行化同步任务，避免标签切换时的竞态
+
+### src/lib/extensions.ts - 扩展检测
+
+- `listGitHubExtensions()` - 获取扩展列表并筛选会在 GitHub 页面运行的项，已屏蔽项始终保留
+- `extensionTargetsGitHub()` - 按 `hostPermissions` 判断扩展是否覆盖 GitHub 域名
+- `patternTargetsGitHub()` - 解析 match pattern，支持 `<all_urls>`、通配符与子域匹配
+
 ### src/content/index.ts - 内容脚本入口
 
 - `bootstrap()` - 读取设置并装配四大功能
@@ -224,6 +252,8 @@ pnpm typecheck
 - `init()` - 加载并回显当前设置
 - `TOGGLE_BINDINGS` / `INPUT_BINDINGS` - 声明式绑定表，新增设置只需加一行
 - `populateRawSources()` - 按当前自定义源重建加速源下拉列表
+- `renderExtensions()` - 拉取 GitHub 相关扩展并渲染屏蔽列表
+- `toggleBlockedExtension()` - 勾选 / 取消屏蔽并写入设置
 - `refreshActiveTab()` - 刷新当前页面
 
 ### src/lib/settings.ts - 设置层
@@ -249,6 +279,7 @@ pnpm typecheck
 | `custom_raw_url` | string | 自定义 Raw 加速源 |
 | `custom_clone_url` | string | 自定义 Git Clone 加速源 |
 | `custom_download_url` | string | 自定义 Release / ZIP 加速源 |
+| `github_blocked_extensions` | string[] | 在 GitHub 页面屏蔽的扩展 ID 列表 |
 
 ## 🚀 自动化发布
 
@@ -325,10 +356,11 @@ pnpm userstyle -- theme.user.css --config theme.config.json --out-dir styles/
 1. **词库文件** - `src/i18n/locals.js` 包含静态翻译词典与正则规则，`src/i18n/locals.d.ts` 提供类型声明
 2. **构建产物** - `dist/` 目录可直接加载为浏览器扩展
 3. **主题样式** - `src/theme/styles/` 下为已编译好的成品 CSS，运行时按域名直接注入，构建阶段无需再编译
-4. **权限极简** - 仅申请 `storage` 权限，不含后台 Service Worker，不发起任何网络请求（加速链接由浏览器直接访问）
+4. **权限说明** - 申请 `storage`（设置持久化）、`management`（读取与屏蔽其他扩展）、`tabs`（读取当前标签页 URL）三项权限，并包含一个后台 Service Worker；不发起任何网络请求（加速链接由浏览器直接访问）
 5. **兼容性** - 仅支持 Manifest V3 (Chromium 88+)
 6. **第三方来源** - 高速下载模块移植自 [XIU2/UserScript](https://github.com/XIU2/UserScript) 的 GithubEnhanced-High-Speed-Download，遵循 GPL-3.0，相关文件头部已保留来源声明；公益加速源可用性由各提供方决定，失效节点会持续调整
 7. **作用域限制** - 高速下载仅在 `github.com` 生效，Gist / Status / Skills / Education 等子域只启用主题、翻译与大纲
+8. **扩展屏蔽的局限** - Chrome 未提供按站点禁用扩展的公开 API，屏蔽为全局禁用，仅在当前标签页属于 `github.com` / `githubstatus.com` / `github.io` 时生效，切换到其他站点后自动恢复；已被注入的脚本需刷新页面才会完全移除
 
 ## 📄 开源协议
 
