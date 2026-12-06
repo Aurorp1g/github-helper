@@ -32,13 +32,13 @@ function copyIcons(): void {
   for (const name of ICONS) {
     const source = join(rootDir, "icons", name);
     if (!existsSync(source)) {
-      throw new Error(`缺少图标文件: icons/${name}`);
+      throw new Error(`Missing icon file: icons/${name}`);
     }
     copyFileSync(source, join(iconDir, name));
-    console.log(`✓ 复制图标 icons/${name}`);
+    console.log(`✓ Copied icon icons/${name}`);
   }
 }
 
 normalizeManifest();
 copyIcons();
-console.log("✓ 构建产物处理完成");
+console.log("✓ Build artifacts processed");
