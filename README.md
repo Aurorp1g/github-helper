@@ -93,6 +93,9 @@ pnpm dev
 # 构建生产版本（含产物处理）
 pnpm build
 
+# 编译任意 UserCSS 源文件（详见「UserCSS 编译工具」）
+pnpm userstyle -- <input.user.css> --out <output.css>
+
 # 类型检查
 pnpm typecheck
 ```
@@ -106,7 +109,8 @@ pnpm typecheck
 ├── vite.config.ts               # ⚙️  Vite 构建配置
 ├── package.json                 # 📦 项目配置
 ├── scripts/
-│   └── post-build.ts            # 🔧 构建后处理（图标复制、清单规范化）
+│   ├── post-build.ts            # 🔧 构建后处理（图标复制、清单规范化）
+│   └── userstyle.ts             # 🧰 UserCSS 通用编译器
 ├── src/
 │   ├── content/                 # 📝 内容脚本
 │   │   └── index.ts             #    入口：读取设置、装配两大功能
@@ -181,12 +185,71 @@ git tag v1.0.1
 git push origin master --tags
 ```
 
+## 🧰 UserCSS 编译工具
+
+[scripts/userstyle.ts](scripts/userstyle.ts) 是一个通用的 UserCSS（uso 预处理器）编译器，把带变量的样式源文件按你选定的配置编译成纯 CSS，可用于任意来自 userstyles 生态的 `*.user.css` 文件。
+
+### 用法
+
+```bash
+# 列出源文件里的全部变量与可选项
+pnpm userstyle -- theme.user.css --list
+
+# 用默认选项编译成单文件
+pnpm userstyle -- theme.user.css --out theme.css
+
+# 输出到标准输出（便于管道处理）
+pnpm userstyle -- theme.user.css
+
+# 保留 @-moz-document 包裹（供 Stylus 等样式管理器直接使用）
+pnpm userstyle -- theme.user.css --out theme.css --keep-scopes
+
+# 按配置文件取值，并按域名拆分输出
+pnpm userstyle -- theme.user.css --config theme.config.json --out-dir styles/
+```
+
+### 支持的能力
+
+| 能力 | 说明 |
+|:---|:---|
+| `@advanced color` / `text` | 颜色与纯文本变量 |
+| `@advanced dropdown` / `checkbox` | 选项块，按 `<<<EOT … EOT;` 读取整段内容 |
+| `@var color` / `text` / `select` / `checkbox` | 旧版 `@var` 语法同样识别 |
+| `/*[[name]]*/` | 变量占位符，独立成行时按内容整体展开并保持缩进 |
+| `/*[[name-rgb]]*/` / `/*[[name-hsl]]*/` | 由颜色自动派生的 RGB / HSL 分量 |
+| `@-moz-document` | 默认剥离包裹；`--keep-scopes` 时保留 |
+
+### 配置文件
+
+```json
+{
+  "author": "Aurorp1g",
+  "options": {
+    "base-color": "#4f8cc9",
+    "unrounded": "disabled"
+  },
+  "outputs": [
+    {
+      "file": "github.css",
+      "title": "GitHub 界面深色主题",
+      "include": ["github.com"],
+      "exclude": ["gist.github.com", "githubstatus.com"]
+    }
+  ]
+}
+```
+
+- `options` 为变量取值：颜色/文本直接给值，下拉/复选框给选项键；未指定的变量使用源文件中的默认值
+- `outputs` 按 `include` / `exclude` 的域名子串匹配拆分，同一块可进入多个输出；未指定 `outputs` 时输出单文件
+- `title` / `author` 用于生成文件头注释；配置中不存在的变量名会给出提示
+
 ## ⚠️ 注意事项
 
 1. **词库文件** - `src/i18n/locals.js` 包含静态翻译词典与正则规则，`src/i18n/locals.d.ts` 提供类型声明
 2. **构建产物** - `dist/` 目录可直接加载为浏览器扩展
-3. **权限极简** - 仅申请 `storage` 权限，不含后台 Service Worker，不发起任何网络请求
-4. **兼容性** - 仅支持 Manifest V3 (Chromium 88+)
+3. **主题样式** - `src/theme/styles/` 下为已编译好的成品 CSS，运行时按域名直接注入，构建阶段无需再编译
+4. **权限极简** - 仅申请 `storage` 权限，不含后台 Service Worker，不发起任何网络请求
+5. **兼容性** - 仅支持 Manifest V3 (Chromium 88+)
 
 ## 📄 开源协议
 

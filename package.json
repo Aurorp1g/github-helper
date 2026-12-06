@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite build --watch --mode development",
     "build": "vite build && tsx scripts/post-build.ts",
+    "userstyle": "tsx scripts/userstyle.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
