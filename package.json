@@ -5,13 +5,18 @@
   "author": "Aurorp1g",
   "type": "module",
   "scripts": {
-    "dev": "vite build --watch --mode development",
-    "build": "vite build && tsx scripts/post-build.ts",
+    "dev": "npm run icons && vite build --watch --mode development",
+    "icons": "npm run icons:clean && tsx scripts/generate-icons.ts",
+    "icons:clean": "tsx scripts/clean-icons.ts",
+    "build": "npm run icons && vite build && tsx scripts/post-build.ts",
     "userstyle": "tsx scripts/userstyle.ts",
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
+    "@types/chroma-js": "^3.1.2",
     "@types/chrome": "^0.0.300",
+    "cheerio": "^1.2.0",
+    "chroma-js": "^3.1.2",
     "tsx": "^4.19.0",
     "typescript": "^5.7.0",
     "vite": "^6.3.0",

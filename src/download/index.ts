@@ -3,6 +3,7 @@
  * 功能移植自 XIU2/UserScript 的 GithubEnhanced-High-Speed-Download（GPL-3.0）
  * 将 Tampermonkey 的菜单命令与 GM_* 存储替换为扩展设置与弹窗开关。
  */
+import { AURORA_HIDDEN_ATTR, AURORA_ICON_CLASS } from "../file-icons";
 import type { Settings } from "../lib/settings";
 import {
   buildCloneSources,
@@ -21,6 +22,9 @@ const RELEASE_CLASS = "XIU2-RS";
 const RELEASE_STYLE_CLASS = "XIU2-RS-style";
 const ZIP_CLASS = "XIU2-ZIP";
 const COLOR_STYLE_ID = "XIU2-Github";
+
+const QUICK_ICON_SELECTOR = `div.Box-row svg.octicon.octicon-file, .react-directory-filename-column>svg.color-fg-muted, div.Box-row img.${AURORA_ICON_CLASS}:not([data-gh-aurora-folder]), .react-directory-filename-column>img.${AURORA_ICON_CLASS}:not([data-gh-aurora-folder])`;
+const ROW_ICON_SELECTOR = `svg.octicon.octicon-file, svg.color-fg-muted, img.${AURORA_ICON_CLASS}`;
 
 const SVG_CLOUD =
   '<svg class="octicon octicon-cloud-download" aria-hidden="true" height="16" version="1.1" viewBox="0 0 16 16" width="16"><path d="M9 12h2l-3 3-3-3h2V7h2v5zm3-8c0-.44-.91-3-4.5-3C5.08 1 3 2.92 3 5 1.02 5 0 6.52 0 8c0 1.53 1 3 3 3h3V9.7H3C1.38 9.7 1.3 8.28 1.3 8c0-.17.05-1.7 1.7-1.7h1.3V5c0-1.39 1.56-2.7 3.2-2.7 2.55 0 3.13 1.55 3.2 1.8v1.2H12c.81 0 2.7.22 2.7 2.2 0 2.09-2.25 2.2-2.7 2.2h-2V11h2c2.08 0 4-1.16 4-3.5C16 5.06 14.08 4 12 4z"></path></svg>';
@@ -418,9 +422,7 @@ function addRawDownLink(): void {
   const settings = activeSettings;
   if (!settings?.enable_quick_download) return;
 
-  const files = document.querySelectorAll<SVGElement>(
-    "div.Box-row svg.octicon.octicon-file, .react-directory-filename-column>svg.color-fg-muted"
-  );
+  const files = document.querySelectorAll<HTMLElement>(QUICK_ICON_SELECTOR);
   if (!files.length || window.location.pathname.includes("/tags")) return;
   if (document.querySelector(`.${QUICK_LINK_CLASS}`)) return;
 
@@ -431,6 +433,7 @@ function addRawDownLink(): void {
   files.forEach(file => {
     const row = file.parentElement?.parentElement;
     if (!row) return;
+    if (row.querySelector(`.${QUICK_LINK_CLASS}`)) return;
 
     const nameAnchor = row.querySelector<HTMLAnchorElement>(
       '[role="rowheader"] > .css-truncate.css-truncate-target.d-block.width-fit > a, .react-directory-truncate>a'
@@ -457,14 +460,25 @@ function rebindQuickDownload(): void {
   const settings = activeSettings;
   if (!settings?.enable_quick_download) return;
 
-  const files = document.querySelectorAll<SVGElement>(
-    "div.Box-row svg.octicon.octicon-file, .react-directory-filename-column>svg.color-fg-muted"
-  );
+  const files = document.querySelectorAll<HTMLElement>(QUICK_ICON_SELECTOR);
   if (!files.length || !document.querySelector(`.${QUICK_LINK_CLASS}`)) return;
 
   files.forEach(file => {
     const row = file.parentElement?.parentElement;
     if (row) bindQuickDownloadRow(row);
+  });
+}
+
+function setRowIconsVisible(row: HTMLElement, visible: boolean): void {
+  row.querySelectorAll<HTMLElement>(ROW_ICON_SELECTOR).forEach(element => {
+    if (element.tagName === "IMG") {
+      element.style.display = visible ? "inline-block" : "none";
+      return;
+    }
+
+    if (element.hasAttribute(AURORA_HIDDEN_ATTR)) return;
+
+    element.style.display = visible ? "inline" : "none";
   });
 }
 
@@ -476,11 +490,7 @@ function bindQuickDownloadRow(row: HTMLElement): void {
     target.querySelectorAll<HTMLElement>(`.${QUICK_LINK_CLASS}`).forEach(element => {
       element.style.display = "inline";
     });
-    target
-      .querySelectorAll<HTMLElement>("svg.octicon.octicon-file, svg.color-fg-muted")
-      .forEach(element => {
-        element.style.display = "none";
-      });
+    setRowIconsVisible(target, false);
   };
 
   const out = (event: Event): void => {
@@ -488,11 +498,7 @@ function bindQuickDownloadRow(row: HTMLElement): void {
     target.querySelectorAll<HTMLElement>(`.${QUICK_LINK_CLASS}`).forEach(element => {
       element.style.display = "none";
     });
-    target
-      .querySelectorAll<HTMLElement>("svg.octicon.octicon-file, svg.color-fg-muted")
-      .forEach(element => {
-        element.style.display = "inline";
-      });
+    setRowIconsVisible(target, true);
   };
 
   row.dataset.xiu2QuickBound = "true";
@@ -580,6 +586,7 @@ function cleanup(): void {
     binding.row.removeEventListener("mouseover", binding.over);
     binding.row.removeEventListener("mouseout", binding.out);
     delete binding.row.dataset.xiu2QuickBound;
+    setRowIconsVisible(binding.row, true);
   }
   quickBindings.length = 0;
 

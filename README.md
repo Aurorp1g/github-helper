@@ -15,6 +15,7 @@
 | 功能 | 描述 |
 |:---|:---|
 | 🎨 **深色美化** | 内置 GitHub Dark 主题，固定主色 `#4f8cc9`、背景 `#202020`，无需额外安装样式管理器 |
+| 🗂️ **文件图标** | 迁移 Aurora 图标主题，按文件名 / 扩展名把仓库文件列表的图标替换为对应的彩色图标 |
 | 🌐 **智能翻译** | 本地词库驱动，自动检测并翻译 GitHub 页面上的英文文本 |
 | 📝 **README 翻译** | README 框右上角一键把正文译为简体中文，调用浏览器内置翻译模型，离线运行、不消耗额度，再次点击恢复原文 |
 | ⚡ **实时更新** | MutationObserver 监听 DOM 变化，动态加载的内容即时翻译 |
@@ -42,6 +43,16 @@
 | `github.com` | [github.css](src/theme/styles/github.css) |
 | `gist.github.com` | [gist.css](src/theme/styles/gist.css) |
 | `githubstatus.com` | [status.css](src/theme/styles/status.css) |
+
+#### 文件图标
+
+把 [Aurora Icon Theme](https://github.com/aurorp1g/aurora-icon-theme)（MIT）的图标替换能力移植到网页端，仅保留「按文件类型换图标」这一项，不引入该主题的其他设计：
+
+- 仓库文件列表与代码视图左侧文件树（`#repos-file-tree-sidebar`）中的图标都会被替换为带语义的彩色图标
+- 文件图标按「完整文件名 → 扩展名」的优先级匹配，`package.json`、`README.md`、`vite.config.ts` 等都有专属图标
+- 未命中任何规则时回落到通用文件 / 文件夹图标，与原版图标主题行为一致
+- 随 GitHub 深色 / 浅色主题切换自动换用 `light` 变体，页面切换与动态加载的行由 `MutationObserver` 即时补齐
+- 图标以 `<img>` 加载扩展内资源（`web_accessible_resources`），原 SVG 仅隐藏不删除，关闭开关即完整还原
 
 ### 2. 界面中文化
 
@@ -146,8 +157,14 @@ pnpm install
 # 开发模式 (文件监听)
 pnpm dev
 
-# 构建生产版本（含产物处理）
+# 构建生产版本（先生成 Aurora 图标，再打包并处理产物）
 pnpm build
+
+# 仅重新生成 Aurora 图标（先清理旧产物，再生成基础图标 / 展开态 / 克隆 / theme.json）
+pnpm icons
+
+# 仅清理 Aurora 图标生成产物（保留 assets/aurora-icons 下的静态图标）
+pnpm icons:clean
 
 # 编译任意 UserCSS 源文件（详见「UserCSS 编译工具」）
 pnpm userstyle -- <input.user.css> --out <output.css>
@@ -165,6 +182,9 @@ pnpm typecheck
 ├── vite.config.ts               # ⚙️  Vite 构建配置
 ├── package.json                 # 📦 项目配置
 ├── scripts/
+│   ├── clean-icons.ts           # 🧹 清理 Aurora 图标生成产物（保留静态图标）
+│   ├── generate-icons.ts        # 🗂️ 图标生成入口（基础图标 / 展开态 / 克隆 / theme.json）
+│   ├── aurora-icons/            #    Aurora 图标主题生成逻辑（移植自原插件，MIT）
 │   ├── post-build.ts            # 🔧 构建后处理（图标复制、清单规范化）
 │   └── userstyle.ts             # 🧰 UserCSS 通用编译器
 ├── src/
@@ -184,6 +204,8 @@ pnpm typecheck
 │   │       └── status.css       #      githubstatus.com
 │   ├── toc/                     # 📑 README 大纲
 │   │   └── index.ts             #    悬浮目录的挂载、渲染与滚动高亮
+│   ├── file-icons/              # 🗂️ 文件图标
+│   │   └── index.ts             #    图标匹配、替换与明暗主题切换
 │   ├── readme-translate/        # 📝 README 翻译
 │   │   └── index.ts             #    翻译按钮注入、文本收集与译文还原
 │   ├── download/                # 🚀 高速下载
@@ -197,6 +219,8 @@ pnpm typecheck
 │       ├── extensions.ts        #    扩展检测与 GitHub 域名匹配
 │       └── settings.ts          #    设置读写与默认值
 ├── icons/                       # 🖼️  扩展图标
+├── assets/                      # 🗂️  静态资源
+│   └── aurora-icons/            #    Aurora 图标主题（静态 SVG + 构建时生成的克隆 / 展开态 / theme.json，MIT）
 └── dist/                        # 📤 构建输出目录
 ```
 
@@ -226,6 +250,16 @@ pnpm typecheck
 - `refresh()` - 定位 README、收集标题并渲染目录
 - `updateActive()` - 按滚动位置高亮当前章节
 - `mount()` / `unmount()` - Shadow DOM 面板的挂载与销毁
+
+### src/file-icons/index.ts - 文件图标
+
+- `applyFileIcons(value)` - 开启 / 关闭图标替换，加载主题并按开关状态扫描页面
+- `removeFileIcons()` - 移除注入的 `<img>` 并把原生 SVG 恢复显示
+- `ensureTheme()` / `loadTheme()` - 通过 `chrome.runtime.getURL` 读取 `theme.json`
+- `buildResolver()` - 把主题的 `fileNames` / `fileExtensions` / `folderNames` 编译为查询表
+- `resolveFileIcon()` / `resolveFolderIcon()` - 按文件名 → 扩展名 → 默认图标的优先级匹配
+- `scan()` - 遍历文件列表，替换图标并按明暗模式挑选 `light` 变体
+- `handleMutations()` - 监听动态行、页面切换与主题属性变化
 
 ### src/readme-translate/index.ts - README 翻译
 
@@ -294,6 +328,7 @@ pnpm typecheck
 | 设置项 | 类型 | 说明 |
 |:---|:---|:---|
 | `enable_theme` | boolean | 界面美化 |
+| `enable_file_icons` | boolean | 文件图标 |
 | `enable_translation` | boolean | 界面中文化 |
 | `enable_readme_toc` | boolean | README 大纲 |
 | `enable_raw_accel` | boolean | Raw 加速 |

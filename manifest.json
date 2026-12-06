@@ -29,6 +29,12 @@
     "default_popup": "src/popup/popup.html",
     "default_title": "GitHub Helper"
   },
+  "web_accessible_resources": [
+    {
+      "resources": ["aurora-icons/*"],
+      "matches": ["https://github.com/*"]
+    }
+  ],
   "icons": {
     "16": "icons/icon16.png",
     "48": "icons/icon48.png",

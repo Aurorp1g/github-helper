@@ -7,7 +7,7 @@ import webExtension from "vite-plugin-web-extension";
 
 export default defineConfig({
   base: "./",
-  publicDir: false,
+  publicDir: "assets",
   plugins: [
     webExtension({
       manifest: "manifest.json",

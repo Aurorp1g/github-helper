@@ -1,3 +1,16 @@
 node_modules
 dist
 *.user.css
+temp
+
+# 由 scripts/generate-icons.ts 生成
+assets/aurora-icons/theme.json
+assets/aurora-icons/file.svg
+assets/aurora-icons/folder.svg
+assets/aurora-icons/folder-open.svg
+assets/aurora-icons/folder-root.svg
+assets/aurora-icons/folder-root-open.svg
+assets/aurora-icons/*.clone.svg
+assets/aurora-icons/folder-*-open.svg
+assets/aurora-icons/folder-*-open_light.svg
+assets/aurora-icons/folder-*-open_highContrast.svg

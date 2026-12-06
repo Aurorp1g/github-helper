@@ -7,6 +7,7 @@ import {
   isDownloadAccelerationEnabled,
   removeDownloadAcceleration,
 } from "../download";
+import { applyFileIcons } from "../file-icons";
 import { initI18n, setTranslationEnabled } from "../i18n/engine";
 import { DEFAULT_SETTINGS, loadSettings, type Settings } from "../lib/settings";
 import { applyTheme, removeTheme } from "../theme";
@@ -37,6 +38,7 @@ async function bootstrap(): Promise<void> {
     initI18n(true);
     applyReadmeToc();
     applyReadmeTranslate();
+    applyFileIcons(DEFAULT_SETTINGS.enable_file_icons);
     applyDownloadAcceleration(DEFAULT_SETTINGS);
     watchSettings();
     return;
@@ -53,6 +55,8 @@ async function bootstrap(): Promise<void> {
   }
 
   applyReadmeTranslate();
+
+  applyFileIcons(settings.enable_file_icons);
 
   if (isDownloadAccelerationEnabled(settings)) {
     applyDownloadAcceleration(settings);
@@ -86,6 +90,10 @@ function watchSettings(): void {
       } else {
         applyReadmeToc();
       }
+    }
+
+    if (changes.enable_file_icons) {
+      applyFileIcons(changes.enable_file_icons.newValue !== false);
     }
 
     if (DOWNLOAD_KEYS.some(key => key in changes)) {
