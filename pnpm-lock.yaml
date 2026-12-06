@@ -7,6 +7,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      jszip:
+        specifier: ^3.10.2
+        version: 3.10.2
     devDependencies:
       '@types/chroma-js':
         specifier: ^3.1.2
