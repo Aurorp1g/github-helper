@@ -4,6 +4,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
+  <meta name="color-scheme" content="dark" />
   <title>GitHub Helper</title>
   <link rel="stylesheet" href="./popup.css" />
 </head>
@@ -12,92 +13,127 @@
     <img class="logo" src="../../icons/icon128.png" alt="GitHub Helper" />
     <div class="title">
       <h1>GitHub Helper</h1>
-      <p>一个github助手，提供多种功能增强GitHub体验</p>
+      <p>一个 github 助手，提供多种功能增强 GitHub 体验</p>
     </div>
   </header>
 
   <main class="settings">
-    <label class="setting">
-      <div class="setting-info">
-        <span class="setting-name">界面美化</span>
-        <span class="setting-desc">应用 GitHub Dark 深色主题</span>
+    <section class="group">
+      <div class="group-header">
+        <h2>界面增强</h2>
+        <span>主题 · 语言 · 阅读</span>
       </div>
-      <input type="checkbox" id="toggle-theme" class="switch" />
-    </label>
+      <div class="group-body">
+        <label class="setting">
+          <span class="setting-info">
+            <span class="setting-name">界面美化</span>
+            <span class="setting-desc">应用 GitHub Dark 深色主题</span>
+          </span>
+          <input type="checkbox" id="toggle-theme" class="switch" />
+        </label>
 
-    <label class="setting">
-      <div class="setting-info">
-        <span class="setting-name">界面中文化</span>
-        <span class="setting-desc">将 GitHub 界面翻译为中文</span>
+        <label class="setting">
+          <span class="setting-info">
+            <span class="setting-name">界面中文化</span>
+            <span class="setting-desc">将 GitHub 界面翻译为中文</span>
+          </span>
+          <input type="checkbox" id="toggle-translation" class="switch" />
+        </label>
+
+        <label class="setting">
+          <span class="setting-info">
+            <span class="setting-name">README 大纲</span>
+            <span class="setting-desc">在 README 页右下角生成可跳转的目录</span>
+          </span>
+          <input type="checkbox" id="toggle-readme-toc" class="switch" />
+        </label>
       </div>
-      <input type="checkbox" id="toggle-translation" class="switch" />
-    </label>
+    </section>
 
-    <label class="setting">
-      <div class="setting-info">
-        <span class="setting-name">README 大纲</span>
-        <span class="setting-desc">在 README 页右下角生成可跳转的目录</span>
+    <section class="group">
+      <div class="group-header">
+        <h2>高速下载</h2>
+        <span>加速资源获取</span>
       </div>
-      <input type="checkbox" id="toggle-readme-toc" class="switch" />
-    </label>
+      <div class="group-body">
+        <label class="setting">
+          <span class="setting-info">
+            <span class="setting-name">Raw 加速</span>
+            <span class="setting-desc">在文件页 Raw 按钮旁添加加速节点</span>
+          </span>
+          <input type="checkbox" id="toggle-raw-accel" class="switch" />
+        </label>
 
-    <div class="section-title">高速下载</div>
+        <label class="setting">
+          <span class="setting-info">
+            <span class="setting-name">单文件快捷下载</span>
+            <span class="setting-desc">在文件列表悬停显示 ☁ 下载图标</span>
+          </span>
+          <input type="checkbox" id="toggle-quick-download" class="switch" />
+        </label>
 
-    <label class="setting">
-      <div class="setting-info">
-        <span class="setting-name">Raw 加速</span>
-        <span class="setting-desc">在文件页 Raw 按钮旁添加加速节点</span>
+        <label class="setting">
+          <span class="setting-info">
+            <span class="setting-name">Git Clone 加速</span>
+            <span class="setting-desc">为 HTTPS / SSH 克隆地址添加加速命令</span>
+          </span>
+          <input type="checkbox" id="toggle-git-clone" class="switch" />
+        </label>
+
+        <label class="setting">
+          <span class="setting-info">
+            <span class="setting-name">添加 git clone 命令</span>
+            <span class="setting-desc">在克隆地址前加上 git clone 前缀</span>
+          </span>
+          <input type="checkbox" id="toggle-git-clone-command" class="switch" />
+        </label>
+
+        <label class="setting">
+          <span class="setting-info">
+            <span class="setting-name">Release / ZIP 加速</span>
+            <span class="setting-desc">为 Release 附件与 Download ZIP 添加加速链接</span>
+          </span>
+          <input type="checkbox" id="toggle-download-accel" class="switch" />
+        </label>
       </div>
-      <input type="checkbox" id="toggle-raw-accel" class="switch" />
-    </label>
+    </section>
 
-    <label class="setting">
-      <div class="setting-info">
-        <span class="setting-name">单文件快捷下载</span>
-        <span class="setting-desc">在文件列表悬停显示 ☁ 下载图标</span>
+    <section class="group">
+      <div class="group-header">
+        <h2>加速源</h2>
+        <span>选择加速节点</span>
       </div>
-      <input type="checkbox" id="toggle-quick-download" class="switch" />
-    </label>
+      <div class="group-body">
+        <label class="setting setting-select">
+          <span class="setting-info">
+            <span class="setting-name">Raw 加速源</span>
+            <span class="setting-desc">单文件快捷下载使用的加速节点</span>
+          </span>
+          <select id="raw-source" class="select"></select>
+        </label>
 
-    <label class="setting">
-      <div class="setting-info">
-        <span class="setting-name">Git Clone 加速</span>
-        <span class="setting-desc">为 HTTPS / SSH 克隆地址添加加速命令</span>
+        <details class="custom-sources">
+          <summary>
+            <span>自定义加速源</span>
+          </summary>
+          <div class="custom-body">
+            <label class="field">
+              <span class="field-name">Raw 加速源</span>
+              <input type="url" id="custom-raw-url" class="text-input" placeholder="https://example.com/https://raw.githubusercontent.com" />
+            </label>
+            <label class="field">
+              <span class="field-name">Git Clone 加速源</span>
+              <input type="url" id="custom-clone-url" class="text-input" placeholder="https://example.com/https://github.com" />
+            </label>
+            <label class="field">
+              <span class="field-name">Release / ZIP 加速源</span>
+              <input type="url" id="custom-download-url" class="text-input" placeholder="https://example.com/https://github.com" />
+            </label>
+            <p class="field-hint">留空则使用内置公益加速源</p>
+          </div>
+        </details>
       </div>
-      <input type="checkbox" id="toggle-git-clone" class="switch" />
-    </label>
-
-    <label class="setting">
-      <div class="setting-info">
-        <span class="setting-name">Release / ZIP 加速</span>
-        <span class="setting-desc">为 Release 附件与 Download ZIP 添加加速链接</span>
-      </div>
-      <input type="checkbox" id="toggle-download-accel" class="switch" />
-    </label>
-
-    <label class="setting setting-select">
-      <div class="setting-info">
-        <span class="setting-name">Raw 加速源</span>
-        <span class="setting-desc">单文件快捷下载使用的加速节点</span>
-      </div>
-      <select id="raw-source" class="select"></select>
-    </label>
-
-    <details class="custom-sources">
-      <summary>自定义加速源</summary>
-      <label class="field">
-        <span class="field-name">Raw 加速源</span>
-        <input type="url" id="custom-raw-url" class="text-input" placeholder="https://example.com/https://raw.githubusercontent.com" />
-      </label>
-      <label class="field">
-        <span class="field-name">Git Clone 加速源</span>
-        <input type="url" id="custom-clone-url" class="text-input" placeholder="https://example.com/https://github.com" />
-      </label>
-      <label class="field">
-        <span class="field-name">Release / ZIP 加速源</span>
-        <input type="url" id="custom-download-url" class="text-input" placeholder="https://example.com/https://github.com" />
-      </label>
-    </details>
+    </section>
   </main>
 
   <footer class="footer">

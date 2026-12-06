@@ -16,6 +16,7 @@ const DOWNLOAD_KEYS: Array<keyof Settings> = [
   "enable_raw_accel",
   "enable_quick_download",
   "enable_git_clone",
+  "enable_git_clone_command",
   "enable_download_accel",
   "raw_source_index",
   "custom_raw_url",

@@ -5,40 +5,6 @@
 import { buildRawSources } from "../download/sources";
 import { loadSettings, saveSetting, type Settings } from "../lib/settings";
 
-const themeToggle = document.getElementById("toggle-theme") as HTMLInputElement;
-const translationToggle = document.getElementById(
-  "toggle-translation"
-) as HTMLInputElement;
-const tocToggle = document.getElementById(
-  "toggle-readme-toc"
-) as HTMLInputElement;
-const rawAccelToggle = document.getElementById(
-  "toggle-raw-accel"
-) as HTMLInputElement;
-const quickDownloadToggle = document.getElementById(
-  "toggle-quick-download"
-) as HTMLInputElement;
-const gitCloneToggle = document.getElementById(
-  "toggle-git-clone"
-) as HTMLInputElement;
-const downloadAccelToggle = document.getElementById(
-  "toggle-download-accel"
-) as HTMLInputElement;
-const rawSourceSelect = document.getElementById("raw-source") as HTMLSelectElement;
-const customRawInput = document.getElementById(
-  "custom-raw-url"
-) as HTMLInputElement;
-const customCloneInput = document.getElementById(
-  "custom-clone-url"
-) as HTMLInputElement;
-const customDownloadInput = document.getElementById(
-  "custom-download-url"
-) as HTMLInputElement;
-const refreshButton = document.getElementById("refresh-page") as HTMLButtonElement;
-const versionBadge = document.getElementById("version") as HTMLElement;
-
-let currentSettings: Settings | null = null;
-
 type BooleanSettingKey = {
   [K in keyof Settings]: Settings[K] extends boolean ? K : never;
 }[keyof Settings];
@@ -47,34 +13,55 @@ type StringSettingKey = {
   [K in keyof Settings]: Settings[K] extends string ? K : never;
 }[keyof Settings];
 
-versionBadge.textContent = `v${chrome.runtime.getManifest().version}`;
+const TOGGLE_BINDINGS: ReadonlyArray<readonly [string, BooleanSettingKey]> = [
+  ["toggle-theme", "enable_theme"],
+  ["toggle-translation", "enable_translation"],
+  ["toggle-readme-toc", "enable_readme_toc"],
+  ["toggle-raw-accel", "enable_raw_accel"],
+  ["toggle-quick-download", "enable_quick_download"],
+  ["toggle-git-clone", "enable_git_clone"],
+  ["toggle-git-clone-command", "enable_git_clone_command"],
+  ["toggle-download-accel", "enable_download_accel"],
+];
 
-function bindToggle(element: HTMLInputElement, key: BooleanSettingKey): void {
+const INPUT_BINDINGS: ReadonlyArray<readonly [string, StringSettingKey]> = [
+  ["custom-raw-url", "custom_raw_url"],
+  ["custom-clone-url", "custom_clone_url"],
+  ["custom-download-url", "custom_download_url"],
+];
+
+const rawSourceSelect = byId<HTMLSelectElement>("raw-source");
+const refreshButton = byId<HTMLButtonElement>("refresh-page");
+const versionBadge = byId<HTMLElement>("version");
+
+let currentSettings: Settings | null = null;
+
+function byId<T extends HTMLElement>(id: string): T {
+  return document.getElementById(id) as T;
+}
+
+function reportError(error: unknown): void {
+  console.error("[GitHub Helper] 保存设置失败", error);
+}
+
+function bindToggle(id: string, key: BooleanSettingKey): void {
+  const element = byId<HTMLInputElement>(id);
   element.addEventListener("change", () => {
-    void saveSetting(key, element.checked).catch(error => {
-      console.error("[GitHub Helper] 保存设置失败", error);
-    });
+    void saveSetting(key, element.checked).catch(reportError);
   });
 }
 
-function bindTextInput(element: HTMLInputElement, key: StringSettingKey): void {
+function bindInput(id: string, key: StringSettingKey): void {
+  const element = byId<HTMLInputElement>(id);
   element.addEventListener("change", () => {
     const value = element.value.trim();
     void saveSetting(key, value)
       .then(() => {
         if (!currentSettings) return;
-        if (key === "custom_raw_url") {
-          currentSettings.custom_raw_url = value;
-          populateRawSources();
-        } else if (key === "custom_clone_url") {
-          currentSettings.custom_clone_url = value;
-        } else if (key === "custom_download_url") {
-          currentSettings.custom_download_url = value;
-        }
+        currentSettings[key] = value;
+        if (key === "custom_raw_url") populateRawSources();
       })
-      .catch(error => {
-        console.error("[GitHub Helper] 保存设置失败", error);
-      });
+      .catch(reportError);
   });
 }
 
@@ -82,13 +69,13 @@ function populateRawSources(): void {
   if (!currentSettings) return;
 
   const sources = buildRawSources(currentSettings.custom_raw_url);
-  rawSourceSelect.innerHTML = "";
+  rawSourceSelect.replaceChildren();
 
   sources.forEach((source, index) => {
     const option = document.createElement("option");
     option.value = String(index);
     option.textContent = `${index}. ${source[1]}`;
-    rawSourceSelect.appendChild(option);
+    rawSourceSelect.append(option);
   });
 
   const index = Math.min(
@@ -99,9 +86,7 @@ function populateRawSources(): void {
 
   if (index !== currentSettings.raw_source_index) {
     currentSettings.raw_source_index = index;
-    void saveSetting("raw_source_index", index).catch(error => {
-      console.error("[GitHub Helper] 保存设置失败", error);
-    });
+    void saveSetting("raw_source_index", index).catch(reportError);
   }
 }
 
@@ -110,16 +95,12 @@ async function init(): Promise<void> {
     const settings = await loadSettings();
     currentSettings = settings;
 
-    themeToggle.checked = settings.enable_theme;
-    translationToggle.checked = settings.enable_translation;
-    tocToggle.checked = settings.enable_readme_toc;
-    rawAccelToggle.checked = settings.enable_raw_accel;
-    quickDownloadToggle.checked = settings.enable_quick_download;
-    gitCloneToggle.checked = settings.enable_git_clone;
-    downloadAccelToggle.checked = settings.enable_download_accel;
-    customRawInput.value = settings.custom_raw_url;
-    customCloneInput.value = settings.custom_clone_url;
-    customDownloadInput.value = settings.custom_download_url;
+    for (const [id, key] of TOGGLE_BINDINGS) {
+      byId<HTMLInputElement>(id).checked = settings[key];
+    }
+    for (const [id, key] of INPUT_BINDINGS) {
+      byId<HTMLInputElement>(id).value = settings[key];
+    }
 
     populateRawSources();
   } catch (error) {
@@ -136,24 +117,16 @@ function refreshActiveTab(): void {
   });
 }
 
-bindToggle(themeToggle, "enable_theme");
-bindToggle(translationToggle, "enable_translation");
-bindToggle(tocToggle, "enable_readme_toc");
-bindToggle(rawAccelToggle, "enable_raw_accel");
-bindToggle(quickDownloadToggle, "enable_quick_download");
-bindToggle(gitCloneToggle, "enable_git_clone");
-bindToggle(downloadAccelToggle, "enable_download_accel");
-bindTextInput(customRawInput, "custom_raw_url");
-bindTextInput(customCloneInput, "custom_clone_url");
-bindTextInput(customDownloadInput, "custom_download_url");
+versionBadge.textContent = `v${chrome.runtime.getManifest().version}`;
+
+for (const [id, key] of TOGGLE_BINDINGS) bindToggle(id, key);
+for (const [id, key] of INPUT_BINDINGS) bindInput(id, key);
 
 rawSourceSelect.addEventListener("change", () => {
   const index = Number.parseInt(rawSourceSelect.value, 10);
   if (Number.isNaN(index)) return;
   if (currentSettings) currentSettings.raw_source_index = index;
-  void saveSetting("raw_source_index", index).catch(error => {
-    console.error("[GitHub Helper] 保存设置失败", error);
-  });
+  void saveSetting("raw_source_index", index).catch(reportError);
 });
 
 refreshButton.addEventListener("click", refreshActiveTab);

@@ -73,8 +73,20 @@ export function isDownloadAccelerationEnabled(settings: Settings): boolean {
   );
 }
 
+function isSupportedHost(): boolean {
+  return window.location.hostname === "github.com";
+}
+
 export function applyDownloadAcceleration(settings: Settings): void {
   activeSettings = settings;
+
+  if (!isSupportedHost()) {
+    enabled = false;
+    cleanup();
+    unregisterListeners();
+    return;
+  }
+
   enabled = true;
   cleanup();
   registerListeners();
@@ -297,7 +309,7 @@ function addGitClone(target: HTMLElement): void {
   if (!settings?.enable_git_clone) return;
 
   const input = target.querySelector<HTMLInputElement>('input[value^="https:"]:not([title])');
-  if (!input) return;
+  if (!input || isInputModified(input)) return;
 
   const hrefSplit = input.value.split(window.location.host)[1];
   if (!hrefSplit) return;
@@ -305,7 +317,9 @@ function addGitClone(target: HTMLElement): void {
   const parent = input.parentElement;
   if (!parent) return;
 
-  prepareOriginalInput(input, " (↑点击文字自动复制)");
+  const prefix = settings.enable_git_clone_command ? "git clone " : "";
+
+  prepareOriginalInput(input, " (↑点击文字自动复制)", prefix);
 
   const cloneSources = buildCloneSources(settings.custom_clone_url);
   let html = "";
@@ -317,7 +331,7 @@ function addGitClone(target: HTMLElement): void {
         : `${source[0]}${hrefSplit}`;
     const clone = input.cloneNode(true) as HTMLInputElement;
     clone.title = `${url}\n\n${source[2]}\n\n提示：点击文字可直接复制`;
-    clone.setAttribute("value", `git clone ${url}`);
+    clone.setAttribute("value", `${prefix}${url}`);
     html += `<div style="margin-top: 4px;" class="${attr(`${GIT_CLONE_CLASS} ${parent.className}`)}">${clone.outerHTML}</div>`;
   }
 
@@ -330,7 +344,7 @@ function addGitCloneSSH(target: HTMLElement): void {
   if (!settings?.enable_git_clone) return;
 
   const input = target.querySelector<HTMLInputElement>('input[value^="git@"]:not([title])');
-  if (!input) return;
+  if (!input || isInputModified(input)) return;
 
   const hrefSplit = input.value.split(":")[1];
   if (!hrefSplit) return;
@@ -338,14 +352,16 @@ function addGitCloneSSH(target: HTMLElement): void {
   const parent = input.parentElement;
   if (!parent) return;
 
-  prepareOriginalInput(input, " (↑点击自动复制)");
+  const prefix = settings.enable_git_clone_command ? "git clone " : "";
+
+  prepareOriginalInput(input, " (↑点击自动复制)", prefix);
 
   let html = "";
   for (const source of CLONE_SSH_SOURCES) {
     const url = source[0] + hrefSplit;
     const clone = input.cloneNode(true) as HTMLInputElement;
     clone.title = `${url}\n\n${source[2]}\n\n提示：点击文字可直接复制`;
-    clone.setAttribute("value", `git clone ${url}`);
+    clone.setAttribute("value", `${prefix}${url}`);
     html += `<div style="margin-top: 4px;" class="${attr(`${GIT_SSH_CLASS} ${parent.className}`)}">${clone.outerHTML}</div>`;
   }
 
@@ -353,7 +369,15 @@ function addGitCloneSSH(target: HTMLElement): void {
   bindCopyContainer(parent.parentElement);
 }
 
-function prepareOriginalInput(input: HTMLInputElement, noteSuffix: string): void {
+function isInputModified(input: HTMLInputElement): boolean {
+  return modifiedInputs.some(record => record.input === input);
+}
+
+function prepareOriginalInput(
+  input: HTMLInputElement,
+  noteSuffix: string,
+  prefix: string
+): void {
   const sibling = input.nextElementSibling as HTMLElement | null;
   const note = input.parentElement?.nextElementSibling as HTMLElement | null;
   const record: ModifiedInput = {
@@ -370,8 +394,10 @@ function prepareOriginalInput(input: HTMLInputElement, noteSuffix: string): void
   if (sibling) sibling.hidden = true;
   if (record.note) record.note.textContent = `${record.noteText}${noteSuffix}`;
 
-  input.value = `git clone ${input.value}`;
-  input.setAttribute("value", input.value);
+  if (prefix) {
+    input.value = `${prefix}${input.value}`;
+    input.setAttribute("value", input.value);
+  }
 }
 
 function bindCopyContainer(container: HTMLElement | null): void {

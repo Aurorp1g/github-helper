@@ -8,7 +8,7 @@
   <img src="icons/icon128.png" width="128" height="128" alt="GitHub Helper Logo" />
 </p>
 
-> 🚀 一个扩展，同时解决 GitHub 的「颜值」与「语言」两件事：深色主题美化 + 全站界面中文化
+> 🚀 一个扩展，同时解决 GitHub 的「颜值」「语言」与「下载速度」三件事：深色主题美化 + 全站界面中文化 + 高速下载加速
 
 ## ✨ 功能特性
 
@@ -19,10 +19,12 @@
 | ⚡ **实时更新** | MutationObserver 监听 DOM 变化，动态加载的内容即时翻译 |
 | 🎯 **精确识别** | 多页面类型智能检测，覆盖 Issue、PR、Code、Gist、Status 等全场景 |
 | 📑 **README 大纲** | 在 README / Markdown 文档页右下角生成悬浮目录，滚动高亮当前章节，点击即可跳转 |
-| 🔧 **可自定义** | 弹出窗口提供「界面美化」「界面中文化」「README 大纲」三个独立开关，切换即时生效 |
+| 🚀 **高速下载** | 为 Raw、Git Clone/SSH、Release、Download ZIP 添加公益加速节点，单文件列表悬停即可一键下载 |
+| 🎛️ **加速源可选** | 内置数十个公益加速源，支持随机负载均衡，也可自定义填入私有加速地址 |
+| 🔧 **可自定义** | 弹出窗口按「界面增强 / 高速下载 / 加速源」三组呈现全部开关，切换即时生效 |
 | 🌙 **优雅注入** | 无侵入式注入，不修改页面结构，保持原生交互与响应式布局 |
 
-## 🧩 三大核心能力
+## 🧩 四大核心能力
 
 ### 1. 界面美化
 
@@ -57,6 +59,24 @@
 - 滚动时自动高亮当前所在章节，目录过长时面板内部独立滚动
 - 基于 Shadow DOM 隔离样式，不污染 GitHub 页面，支持 `turbo` 页面切换后自动重建
 - 标题少于两个时自动隐藏，非 README 页面不显示
+
+### 4. 高速下载
+
+移植自 [XIU2/UserScript](https://github.com/XIU2/UserScript) 的 [GithubEnhanced-High-Speed-Download](https://greasyfork.org/scripts/412245)（GPL-3.0），把油猴的菜单命令与 `GM_*` API 完整替换为扩展设置与弹窗开关：
+
+| 子功能 | 说明 |
+|:---|:---|
+| **Raw 加速** | 文件页 Raw 按钮右侧追加一排加速节点，点击即通过加速源打开原始文件 |
+| **单文件快捷下载** | 文件列表悬停时把文件图标替换为 ☁ 下载图标，`Alt + 左键` 或右键「另存为」直接下载 |
+| **Git Clone 加速** | 为 HTTPS 与 SSH 克隆地址追加多条加速命令，点击文字即可复制 |
+| **Release 加速** | 在 Release 附件行尾追加多个加速下载按钮 |
+| **Download ZIP 加速** | 为仓库首页的 Download ZIP 入口追加加速副本 |
+
+- 内置数十个公益加速源，每次随机挑选若干美国节点，避免流量集中到亚洲节点
+- 弹窗可切换 Raw 加速源、分别填写 Raw / Git Clone / Release 三处自定义加速源（留空则用内置源）
+- 下载模块仅作用于 `github.com`，不会在 Gist、Status 等子域上注入错误链接
+- 跟随 GitHub 深色 / 浅色 / 自动主题计算按钮配色，与页面融为一体
+- 关闭开关时完整还原：清除注入元素、回填被改写的输入框、解绑全部事件监听
 
 ## 📦 安装使用
 
@@ -124,7 +144,7 @@ pnpm typecheck
 │   └── userstyle.ts             # 🧰 UserCSS 通用编译器
 ├── src/
 │   ├── content/                 # 📝 内容脚本
-│   │   └── index.ts             #    入口：读取设置、装配两大功能
+│   │   └── index.ts             #    入口：读取设置、装配四大功能
 │   ├── i18n/                    # 🌐 界面中文化
 │   │   ├── engine.ts            #    翻译引擎
 │   │   ├── locals.js            #    I18N 词库（纯数据）
@@ -137,10 +157,13 @@ pnpm typecheck
 │   │       └── status.css       #      githubstatus.com
 │   ├── toc/                     # 📑 README 大纲
 │   │   └── index.ts             #    悬浮目录的挂载、渲染与滚动高亮
+│   ├── download/                # 🚀 高速下载
+│   │   ├── index.ts             #    Raw / Clone / Release / ZIP 注入与生命周期
+│   │   └── sources.ts           #    公益加速源数据与随机负载均衡
 │   ├── popup/                   # 🪟 弹出窗口
-│   │   ├── popup.html           #    HTML 结构
-│   │   ├── popup.css            #    深色样式表
-│   │   └── popup.ts             #    开关交互逻辑
+│   │   ├── popup.html           #    分组式 HTML 结构
+│   │   ├── popup.css            #    深色样式表（设计令牌驱动）
+│   │   └── popup.ts             #    声明式开关绑定与加速源列表
 │   └── lib/                     # 📚 工具库
 │       └── settings.ts          #    设置读写与默认值
 ├── icons/                       # 🖼️  扩展图标
@@ -174,15 +197,33 @@ pnpm typecheck
 - `updateActive()` - 按滚动位置高亮当前章节
 - `mount()` / `unmount()` - Shadow DOM 面板的挂载与销毁
 
+### src/download/index.ts - 高速下载
+
+- `applyDownloadAcceleration()` - 启动下载加速，注册页面切换与 DOM 监听
+- `removeDownloadAcceleration()` - 关闭并完整还原页面
+- `isDownloadAccelerationEnabled()` - 判断任一子功能是否开启
+- `addRawFile()` / `addRawDownLink()` - Raw 加速按钮与单文件快捷下载图标
+- `addGitClone()` / `addGitCloneSSH()` - HTTPS 与 SSH 克隆加速命令
+- `addRelease()` / `addDownloadZIP()` - Release 附件与 Download ZIP 加速
+- `colorMode()` - 按 GitHub 主题模式计算按钮配色
+- `cleanup()` - 移除注入元素、回填输入框、解绑事件监听
+
+### src/download/sources.ts - 加速源数据
+
+- `RAW_SOURCES` / `CLONE_SOURCES` / `CLONE_SSH_SOURCES` / `DOWNLOAD_SOURCES` - 各场景的公益加速源
+- `buildRawSources()` / `buildCloneSources()` - 按自定义源插入对应位置
+- `buildDownloadSources()` - 随机洗牌后挑选若干美国节点，自定义源置于首位
+
 ### src/content/index.ts - 内容脚本入口
 
-- `bootstrap()` - 读取设置并装配三大功能
+- `bootstrap()` - 读取设置并装配四大功能
 - `watchSettings()` - 监听 `chrome.storage` 变更，实现开关即时生效
 
 ### src/popup/popup.ts - 设置面板
 
 - `init()` - 加载并回显当前设置
-- `bindToggle()` - 绑定开关与存储写入
+- `TOGGLE_BINDINGS` / `INPUT_BINDINGS` - 声明式绑定表，新增设置只需加一行
+- `populateRawSources()` - 按当前自定义源重建加速源下拉列表
 - `refreshActiveTab()` - 刷新当前页面
 
 ### src/lib/settings.ts - 设置层
@@ -190,9 +231,24 @@ pnpm typecheck
 | 导出 | 说明 |
 |:---|:---|
 | `Settings` | 设置项类型定义 |
-| `DEFAULT_SETTINGS` | 默认值（三项均开启） |
+| `DEFAULT_SETTINGS` | 默认值（全部功能默认开启，Raw 加速源默认第 1 个） |
 | `loadSettings()` | 读取设置并补齐默认值 |
 | `saveSetting()` | 写入单项设置 |
+
+| 设置项 | 类型 | 说明 |
+|:---|:---|:---|
+| `enable_theme` | boolean | 界面美化 |
+| `enable_translation` | boolean | 界面中文化 |
+| `enable_readme_toc` | boolean | README 大纲 |
+| `enable_raw_accel` | boolean | Raw 加速 |
+| `enable_quick_download` | boolean | 单文件快捷下载 |
+| `enable_git_clone` | boolean | Git Clone 加速 |
+| `enable_git_clone_command` | boolean | 克隆地址是否加 `git clone` 前缀 |
+| `enable_download_accel` | boolean | Release / ZIP 加速 |
+| `raw_source_index` | number | 单文件快捷下载使用的 Raw 加速源序号 |
+| `custom_raw_url` | string | 自定义 Raw 加速源 |
+| `custom_clone_url` | string | 自定义 Git Clone 加速源 |
+| `custom_download_url` | string | 自定义 Release / ZIP 加速源 |
 
 ## 🚀 自动化发布
 
@@ -269,8 +325,10 @@ pnpm userstyle -- theme.user.css --config theme.config.json --out-dir styles/
 1. **词库文件** - `src/i18n/locals.js` 包含静态翻译词典与正则规则，`src/i18n/locals.d.ts` 提供类型声明
 2. **构建产物** - `dist/` 目录可直接加载为浏览器扩展
 3. **主题样式** - `src/theme/styles/` 下为已编译好的成品 CSS，运行时按域名直接注入，构建阶段无需再编译
-4. **权限极简** - 仅申请 `storage` 权限，不含后台 Service Worker，不发起任何网络请求
+4. **权限极简** - 仅申请 `storage` 权限，不含后台 Service Worker，不发起任何网络请求（加速链接由浏览器直接访问）
 5. **兼容性** - 仅支持 Manifest V3 (Chromium 88+)
+6. **第三方来源** - 高速下载模块移植自 [XIU2/UserScript](https://github.com/XIU2/UserScript) 的 GithubEnhanced-High-Speed-Download，遵循 GPL-3.0，相关文件头部已保留来源声明；公益加速源可用性由各提供方决定，失效节点会持续调整
+7. **作用域限制** - 高速下载仅在 `github.com` 生效，Gist / Status / Skills / Education 等子域只启用主题、翻译与大纲
 
 ## 📄 开源协议
 

@@ -9,6 +9,7 @@ export interface Settings {
   enable_raw_accel: boolean;
   enable_quick_download: boolean;
   enable_git_clone: boolean;
+  enable_git_clone_command: boolean;
   enable_download_accel: boolean;
   raw_source_index: number;
   custom_raw_url: string;
@@ -23,6 +24,7 @@ export const SETTING_KEYS = [
   "enable_raw_accel",
   "enable_quick_download",
   "enable_git_clone",
+  "enable_git_clone_command",
   "enable_download_accel",
   "raw_source_index",
   "custom_raw_url",
@@ -37,6 +39,7 @@ export const DEFAULT_SETTINGS: Settings = {
   enable_raw_accel: true,
   enable_quick_download: true,
   enable_git_clone: true,
+  enable_git_clone_command: true,
   enable_download_accel: true,
   raw_source_index: 1,
   custom_raw_url: "",
@@ -67,6 +70,10 @@ export async function loadSettings(): Promise<Settings> {
     enable_git_clone: pickBoolean(
       stored.enable_git_clone,
       DEFAULT_SETTINGS.enable_git_clone
+    ),
+    enable_git_clone_command: pickBoolean(
+      stored.enable_git_clone_command,
+      DEFAULT_SETTINGS.enable_git_clone_command
     ),
     enable_download_accel: pickBoolean(
       stored.enable_download_accel,
