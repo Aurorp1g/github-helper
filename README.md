@@ -46,6 +46,10 @@
 | `gist.github.com` | [gist.css](src/theme/styles/gist.css) |
 | `githubstatus.com` | [status.css](src/theme/styles/status.css) |
 
+<p align="center">
+  <img src="screenshots/aurorp1g-profile.png" alt="GitHub Helper Profile" />
+</p>
+
 #### 文件图标
 
 把 [Aurora Icon Theme](https://github.com/aurorp1g/aurora-icon-theme)（MIT）的图标替换能力移植到网页端，仅保留「按文件类型换图标」这一项，不引入该主题的其他设计：
@@ -55,6 +59,10 @@
 - 未命中任何规则时回落到通用文件 / 文件夹图标，与原版图标主题行为一致
 - 随 GitHub 深色 / 浅色主题切换自动换用 `light` 变体，页面切换与动态加载的行由 `MutationObserver` 即时补齐
 - 图标以 `<img>` 加载扩展内资源（`web_accessible_resources`），原 SVG 仅隐藏不删除，关闭开关即完整还原
+
+<p align="center">
+  <img src="screenshots/github-helper.png" alt="GitHub Helper Icon Theme" />
+</p>
 
 ### 2. 界面中文化
 
@@ -77,6 +85,10 @@
 - 按钮自适应 README 框布局：有 `.Box-header` 时排入工具条右侧，否则绝对定位到容器右上角
 - 非仓库页且 README 框内存在编辑铅笔图标（如自己的个人主页）时不注入，避免遮挡编辑入口
 
+<p align="center">
+  <img src="screenshots/README-tran.png" alt="GitHub Helper README Translation" />
+</p>
+
 ### 3. README 大纲
 
 在 README / Markdown 文档页右下角注入一个悬浮目录面板：
@@ -86,6 +98,10 @@
 - 滚动时自动高亮当前所在章节，目录过长时面板内部独立滚动
 - 基于 Shadow DOM 隔离样式，不污染 GitHub 页面，支持 `turbo` 页面切换后自动重建
 - 标题少于两个时自动隐藏，非 README 页面不显示
+
+<p align="center">
+  <img src="screenshots/README-outline.png" alt="GitHub Helper README Outline" />
+</p>
 
 ### 4. 高速下载
 
@@ -105,6 +121,10 @@
 - 跟随 GitHub 深色 / 浅色 / 自动主题计算按钮配色，与页面融为一体
 - 关闭开关时完整还原：清除注入元素、回填被改写的输入框、解绑全部事件监听
 
+<p align="center">
+  <img src="screenshots/download.png" alt="GitHub Helper Download" />
+</p>
+
 ### 5. GitZip 打包下载
 
 移植自 [GitZipPro](https://github.com/fthux/GitZipPro)，把网页版 GitZip 的「勾选文件 → 打包 ZIP」流程做成扩展内的常驻功能：
@@ -123,6 +143,10 @@
 - 下载全程在浏览器本地完成：逐文件拉取内容后在前端组装 ZIP，不上传任何数据
 - 悬浮胶囊固定于右下角，与 README 大纲按钮并排，配色与圆角跟随主题统一
 - 仅作用于 `github.com` 仓库页，Gist / Status 等子域不注入
+
+<p align="center">
+  <img src="screenshots/gitzip.png" alt="GitHub Helper GitZip" />
+</p>
 
 ### 6. 扩展屏蔽
 
@@ -165,7 +189,6 @@ pnpm build
 3. 点击 **加载解压缩的扩展**
 4. 选择项目中的 `dist` 目录
 
-> 
 > 也可以直接从 [Releases](https://github.com/Aurorp1g/github-helper/releases) 下载打包好的 `extension.zip`，解压后加载。
 
 ## 开发指南
