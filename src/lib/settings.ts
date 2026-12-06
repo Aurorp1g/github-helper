@@ -5,13 +5,19 @@
 export interface Settings {
   enable_theme: boolean;
   enable_translation: boolean;
+  enable_readme_toc: boolean;
 }
 
-export const SETTING_KEYS = ["enable_theme", "enable_translation"] as const;
+export const SETTING_KEYS = [
+  "enable_theme",
+  "enable_translation",
+  "enable_readme_toc",
+] as const;
 
 export const DEFAULT_SETTINGS: Settings = {
   enable_theme: true,
   enable_translation: true,
+  enable_readme_toc: true,
 };
 
 export async function loadSettings(): Promise<Settings> {
@@ -25,6 +31,10 @@ export async function loadSettings(): Promise<Settings> {
       typeof stored.enable_translation === "boolean"
         ? stored.enable_translation
         : DEFAULT_SETTINGS.enable_translation,
+    enable_readme_toc:
+      typeof stored.enable_readme_toc === "boolean"
+        ? stored.enable_readme_toc
+        : DEFAULT_SETTINGS.enable_readme_toc,
   };
 }
 

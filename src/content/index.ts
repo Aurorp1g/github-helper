@@ -5,6 +5,7 @@
 import { initI18n, setTranslationEnabled } from "../i18n/engine";
 import { loadSettings } from "../lib/settings";
 import { applyTheme, removeTheme } from "../theme";
+import { applyReadmeToc, removeReadmeToc } from "../toc";
 
 applyTheme();
 void bootstrap();
@@ -16,11 +17,18 @@ async function bootstrap(): Promise<void> {
   } catch (error) {
     console.error("[GitHub Helper] 读取设置失败，按默认设置运行", error);
     initI18n(true);
+    applyReadmeToc();
     return;
   }
 
   if (!settings.enable_theme) {
     removeTheme();
+  }
+
+  if (settings.enable_readme_toc) {
+    applyReadmeToc();
+  } else {
+    removeReadmeToc();
   }
 
   initI18n(settings.enable_translation);
@@ -41,6 +49,14 @@ function watchSettings(): void {
 
     if (changes.enable_translation) {
       setTranslationEnabled(changes.enable_translation.newValue !== false);
+    }
+
+    if (changes.enable_readme_toc) {
+      if (changes.enable_readme_toc.newValue === false) {
+        removeReadmeToc();
+      } else {
+        applyReadmeToc();
+      }
     }
   });
 }

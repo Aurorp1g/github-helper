@@ -18,10 +18,11 @@
 | 🌐 **智能翻译** | 本地词库驱动，自动检测并翻译 GitHub 页面上的英文文本 |
 | ⚡ **实时更新** | MutationObserver 监听 DOM 变化，动态加载的内容即时翻译 |
 | 🎯 **精确识别** | 多页面类型智能检测，覆盖 Issue、PR、Code、Gist、Status 等全场景 |
-| 🔧 **可自定义** | 弹出窗口提供「界面美化」「界面中文化」两个独立开关，切换即时生效 |
+| 📑 **README 大纲** | 在 README / Markdown 文档页右下角生成悬浮目录，滚动高亮当前章节，点击即可跳转 |
+| 🔧 **可自定义** | 弹出窗口提供「界面美化」「界面中文化」「README 大纲」三个独立开关，切换即时生效 |
 | 🌙 **优雅注入** | 无侵入式注入，不修改页面结构，保持原生交互与响应式布局 |
 
-## 🧩 双核心能力
+## 🧩 三大核心能力
 
 ### 1. 界面美化
 
@@ -46,6 +47,16 @@
 - 支持静态词条、正则规则、标题、属性（`title` / `placeholder` / `aria-label` 等）
 - 适配 GitHub 新版 React `GlobalNav` 与 Primer Portal 组件
 - 支持 `turbo:load` 等页面切换事件，无需刷新即可翻译新页面
+
+### 3. README 大纲
+
+在 README / Markdown 文档页右下角注入一个悬浮目录面板：
+
+- 自动收集文档内的标题（`h1`–`h6`），按层级缩进展示
+- 点击目录项平滑滚动到对应章节，并考虑顶部导航的偏移
+- 滚动时自动高亮当前所在章节，目录过长时面板内部独立滚动
+- 基于 Shadow DOM 隔离样式，不污染 GitHub 页面，支持 `turbo` 页面切换后自动重建
+- 标题少于两个时自动隐藏，非 README 页面不显示
 
 ## 📦 安装使用
 
@@ -124,6 +135,8 @@ pnpm typecheck
 │   │       ├── github.css       #      github.com
 │   │       ├── gist.css         #      gist.github.com
 │   │       └── status.css       #      githubstatus.com
+│   ├── toc/                     # 📑 README 大纲
+│   │   └── index.ts             #    悬浮目录的挂载、渲染与滚动高亮
 │   ├── popup/                   # 🪟 弹出窗口
 │   │   ├── popup.html           #    HTML 结构
 │   │   ├── popup.css            #    深色样式表
@@ -153,9 +166,17 @@ pnpm typecheck
 - `removeTheme()` - 移除主题样式
 - `mountStyle()` - 将 `<style>` 挂载到 `<head>` 末尾并随页面切换重挂载
 
+### src/toc/index.ts - README 大纲
+
+- `applyReadmeToc()` - 启动大纲功能，注册页面切换与滚动监听
+- `removeReadmeToc()` - 关闭大纲并移除悬浮面板
+- `refresh()` - 定位 README、收集标题并渲染目录
+- `updateActive()` - 按滚动位置高亮当前章节
+- `mount()` / `unmount()` - Shadow DOM 面板的挂载与销毁
+
 ### src/content/index.ts - 内容脚本入口
 
-- `bootstrap()` - 读取设置并装配两大功能
+- `bootstrap()` - 读取设置并装配三大功能
 - `watchSettings()` - 监听 `chrome.storage` 变更，实现开关即时生效
 
 ### src/popup/popup.ts - 设置面板
@@ -169,7 +190,7 @@ pnpm typecheck
 | 导出 | 说明 |
 |:---|:---|
 | `Settings` | 设置项类型定义 |
-| `DEFAULT_SETTINGS` | 默认值（两项均开启） |
+| `DEFAULT_SETTINGS` | 默认值（三项均开启） |
 | `loadSettings()` | 读取设置并补齐默认值 |
 | `saveSetting()` | 写入单项设置 |
 
