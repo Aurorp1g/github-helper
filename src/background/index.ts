@@ -4,6 +4,7 @@
  * 根据当前活动标签页是否属于 GitHub，动态屏蔽/恢复用户选择的扩展。
  * Chrome 无法按站点单独禁用扩展，因此这里在进入 GitHub 时全局禁用、离开后恢复。
  */
+import { initGitzipBackground } from "../gitzip/background";
 import { loadSettings } from "../lib/settings";
 
 const RUNTIME_KEY = "github_blocked_runtime";
@@ -162,3 +163,4 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 scheduleSync();
+initGitzipBackground();

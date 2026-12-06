@@ -3,6 +3,7 @@
  * 作者：Aurorp1g
  */
 import { buildRawSources } from "../download/sources";
+import { NAMING_PRESETS } from "../gitzip/constants";
 import { listGitHubExtensions, type GitHubExtension } from "../lib/extensions";
 import { loadSettings, saveSetting, type Settings } from "../lib/settings";
 
@@ -25,12 +26,24 @@ const TOGGLE_BINDINGS: ReadonlyArray<readonly [string, BooleanSettingKey]> = [
   ["toggle-git-clone", "enable_git_clone"],
   ["toggle-git-clone-command", "enable_git_clone_command"],
   ["toggle-download-accel", "enable_download_accel"],
+  ["toggle-gitzip", "enable_gitzip"],
+  ["toggle-gitzip-file-sizes", "gitzip_show_file_sizes"],
+  ["toggle-gitzip-double-click", "gitzip_double_click_select"],
+  ["toggle-gitzip-notify-show", "gitzip_notify_show"],
+  ["toggle-gitzip-notify-sound", "gitzip_notify_sound"],
+  ["toggle-gitzip-notify-open", "gitzip_notify_open"],
 ];
 
 const INPUT_BINDINGS: ReadonlyArray<readonly [string, StringSettingKey]> = [
   ["custom-raw-url", "custom_raw_url"],
   ["custom-clone-url", "custom_clone_url"],
   ["custom-download-url", "custom_download_url"],
+  ["gitzip-naming-custom", "gitzip_naming_custom"],
+  ["gitzip-github-token", "gitzip_github_token"],
+];
+
+const SELECT_BINDINGS: ReadonlyArray<readonly [string, StringSettingKey]> = [
+  ["gitzip-naming-preset", "gitzip_naming_preset"],
 ];
 
 const rawSourceSelect = byId<HTMLSelectElement>("raw-source");
@@ -66,6 +79,24 @@ function bindInput(id: string, key: StringSettingKey): void {
         if (key === "custom_raw_url") populateRawSources();
       })
       .catch(reportError);
+  });
+}
+
+function bindSelect(id: string, key: StringSettingKey): void {
+  const element = byId<HTMLSelectElement>(id);
+  element.addEventListener("change", () => {
+    void saveSetting(key, element.value).catch(reportError);
+  });
+}
+
+function populateNamingPresets(): void {
+  const select = byId<HTMLSelectElement>("gitzip-naming-preset");
+  select.replaceChildren();
+  NAMING_PRESETS.forEach(preset => {
+    const option = document.createElement("option");
+    option.value = preset;
+    option.textContent = preset;
+    select.append(option);
   });
 }
 
@@ -106,6 +137,9 @@ function updateMasterState(enabled: boolean): void {
   }
   for (const [id] of INPUT_BINDINGS) {
     byId<HTMLInputElement>(id).disabled = !enabled;
+  }
+  for (const [id] of SELECT_BINDINGS) {
+    byId<HTMLSelectElement>(id).disabled = !enabled;
   }
   rawSourceSelect.disabled = !enabled;
 
@@ -237,6 +271,10 @@ async function init(): Promise<void> {
     for (const [id, key] of INPUT_BINDINGS) {
       byId<HTMLInputElement>(id).value = settings[key];
     }
+    populateNamingPresets();
+    for (const [id, key] of SELECT_BINDINGS) {
+      byId<HTMLSelectElement>(id).value = settings[key];
+    }
 
     updateMasterState(settings.enable_extension);
     populateRawSources();
@@ -259,6 +297,7 @@ versionBadge.textContent = `v${chrome.runtime.getManifest().version}`;
 
 for (const [id, key] of TOGGLE_BINDINGS) bindToggle(id, key);
 for (const [id, key] of INPUT_BINDINGS) bindInput(id, key);
+for (const [id, key] of SELECT_BINDINGS) bindSelect(id, key);
 
 masterToggle.addEventListener("change", () => {
   updateMasterState(masterToggle.checked);

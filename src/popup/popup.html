@@ -115,6 +115,80 @@
 
     <section class="group">
       <div class="group-header">
+        <h2>打包下载</h2>
+        <span>GitZip 选中文件打包 ZIP</span>
+      </div>
+      <div class="group-body">
+        <label class="setting">
+          <span class="setting-info">
+            <span class="setting-name">GitZip 打包下载</span>
+            <span class="setting-desc">在文件列表勾选文件或文件夹后一键打包为 ZIP</span>
+          </span>
+          <input type="checkbox" id="toggle-gitzip" class="switch" />
+        </label>
+
+        <label class="setting">
+          <span class="setting-info">
+            <span class="setting-name">显示文件大小</span>
+            <span class="setting-desc">在文件列表日期列前显示文件体积</span>
+          </span>
+          <input type="checkbox" id="toggle-gitzip-file-sizes" class="switch" />
+        </label>
+
+        <label class="setting">
+          <span class="setting-info">
+            <span class="setting-name">双击选择</span>
+            <span class="setting-desc">双击文件行即可勾选或取消勾选</span>
+          </span>
+          <input type="checkbox" id="toggle-gitzip-double-click" class="switch" />
+        </label>
+
+        <details class="custom-sources">
+          <summary>
+            <span>命名与通知</span>
+          </summary>
+          <div class="custom-body">
+            <label class="field">
+              <span class="field-name">ZIP 命名规则</span>
+              <select id="gitzip-naming-preset" class="select"></select>
+            </label>
+            <label class="field">
+              <span class="field-name">自定义命名</span>
+              <input type="text" id="gitzip-naming-custom" class="text-input" placeholder="{repo}_{path}_{ts}（留空则使用命名规则）" />
+            </label>
+            <label class="setting">
+              <span class="setting-info">
+                <span class="setting-name">完成通知</span>
+                <span class="setting-desc">下载完成后显示系统通知</span>
+              </span>
+              <input type="checkbox" id="toggle-gitzip-notify-show" class="switch" />
+            </label>
+            <label class="setting">
+              <span class="setting-info">
+                <span class="setting-name">完成提示音</span>
+                <span class="setting-desc">下载完成后播放提示音</span>
+              </span>
+              <input type="checkbox" id="toggle-gitzip-notify-sound" class="switch" />
+            </label>
+            <label class="setting">
+              <span class="setting-info">
+                <span class="setting-name">打开下载目录</span>
+                <span class="setting-desc">下载完成后自动打开文件所在目录</span>
+              </span>
+              <input type="checkbox" id="toggle-gitzip-notify-open" class="switch" />
+            </label>
+            <label class="field">
+              <span class="field-name">GitHub Token（可选）</span>
+              <input type="password" id="gitzip-github-token" class="text-input" placeholder="留空则为匿名访问，填写可提升 API 速率限制" />
+            </label>
+            <p class="field-hint">Token 仅保存在本地，用于提高 GitHub API 速率限制</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="group">
+      <div class="group-header">
         <h2>加速源</h2>
         <span>选择加速节点</span>
       </div>

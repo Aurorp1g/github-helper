@@ -8,27 +8,28 @@
   <img src="icons/icon128.png" width="128" height="128" alt="GitHub Helper Logo" />
 </p>
 
-> 🚀 一个扩展，同时解决 GitHub 的「颜值」「语言」「下载速度」与「扩展干扰」四件事：深色主题美化 + 全站界面中文化 + 高速下载加速 + 第三方扩展屏蔽
+> 一个扩展，同时解决 GitHub 的「颜值」「语言」「下载」与「扩展」四件事。囊括：深色主题美化 + 全站界面中文化 + 高速下载加速 + GitZip 选中文件打包 + 第三方扩展屏蔽
 
-## ✨ 功能特性
+## 功能特性
 
 | 功能 | 描述 |
 |:---|:---|
-| 🔌 **扩展总开关** | 标题栏右侧一键暂停 / 恢复全部功能，关闭时移除已注入的主题、图标、下载按钮等，设置与扩展屏蔽列表完整保留 |
-| 🎨 **深色美化** | 内置 GitHub Dark 主题，固定主色 `#4f8cc9`、背景 `#202020`，无需额外安装样式管理器 |
-| 🗂️ **文件图标** | 迁移 Aurora 图标主题，按文件名 / 扩展名把仓库文件列表的图标替换为对应的彩色图标 |
-| 🌐 **智能翻译** | 本地词库驱动，自动检测并翻译 GitHub 页面上的英文文本 |
-| 📝 **README 翻译** | README 框右上角一键把正文译为简体中文，调用浏览器内置翻译模型，离线运行、不消耗额度，再次点击恢复原文 |
-| ⚡ **实时更新** | MutationObserver 监听 DOM 变化，动态加载的内容即时翻译 |
-| 🎯 **精确识别** | 多页面类型智能检测，覆盖 Issue、PR、Code、Gist、Status 等全场景 |
-| 📑 **README 大纲** | 在 README / Markdown 文档页右下角生成悬浮目录，滚动高亮当前章节，点击即可跳转 |
-| 🚀 **高速下载** | 为 Raw、Git Clone/SSH、Release、Download ZIP 添加公益加速节点，单文件列表悬停即可一键下载 |
-| 🎛️ **加速源可选** | 内置数十个公益加速源，支持随机负载均衡，也可自定义填入私有加速地址 |
-| 🛡️ **扩展屏蔽** | 自动检测会在 GitHub 页面运行的其他扩展，可勾选屏蔽，仅在访问 GitHub 时生效、离开后自动恢复 |
-| 🔧 **可自定义** | 弹出窗口按「界面增强 / 高速下载 / 加速源 / 扩展管理」四组呈现全部开关，切换即时生效 |
-| 🌙 **优雅注入** | 无侵入式注入，不修改页面结构，保持原生交互与响应式布局 |
+| **扩展总开关** | 标题栏右侧一键暂停 / 恢复全部功能，关闭时移除已注入的主题、图标、下载按钮等，设置与扩展屏蔽列表完整保留 |
+| **深色美化** | 内置 GitHub Dark 主题，固定主色 `#4f8cc9`、背景 `#202020`，无需额外安装样式管理器 |
+| **文件图标** | 迁移 Aurora 图标主题，按文件名 / 扩展名把仓库文件列表的图标替换为对应的彩色图标 |
+| **智能翻译** | 本地词库驱动，自动检测并翻译 GitHub 页面上的英文文本 |
+| **README 翻译** | README 框右上角一键把正文译为简体中文，调用浏览器内置翻译模型，离线运行、不消耗额度，再次点击恢复原文 |
+| **实时更新** | MutationObserver 监听 DOM 变化，动态加载的内容即时翻译 |
+| **精确识别** | 多页面类型智能检测，覆盖 Issue、PR、Code、Gist、Status 等全场景 |
+| **README 大纲** | 在 README / Markdown 文档页右下角生成悬浮目录，滚动高亮当前章节，点击即可跳转 |
+| **高速下载** | 为 Raw、Git Clone/SSH、Release、Download ZIP 添加公益加速节点，单文件列表悬停即可一键下载 |
+| **加速源可选** | 内置数十个公益加速源，支持随机负载均衡，也可自定义填入私有加速地址 |
+| **GitZip 打包下载** | 在文件列表勾选文件或文件夹，右下角悬浮胶囊一键打包为 ZIP，支持文件夹递归、命名模板、进度面板与 Token 提速 |
+| **扩展屏蔽** | 自动检测会在 GitHub 页面运行的其他扩展，可勾选屏蔽，仅在访问 GitHub 时生效、离开后自动恢复 |
+| **可自定义** | 弹出窗口按「界面增强 / 高速下载 / 打包下载 / 加速源 / 扩展管理」五组呈现全部开关，切换即时生效 |
+| **优雅注入** | 无侵入式注入，不修改页面结构，保持原生交互与响应式布局 |
 
-## 🧩 五大核心能力
+## 六大核心能力
 
 ### 1. 界面美化
 
@@ -104,7 +105,26 @@
 - 跟随 GitHub 深色 / 浅色 / 自动主题计算按钮配色，与页面融为一体
 - 关闭开关时完整还原：清除注入元素、回填被改写的输入框、解绑全部事件监听
 
-### 5. 扩展屏蔽
+### 5. GitZip 打包下载
+
+移植自 [GitZipPro](https://github.com/fthux/GitZipPro)，把网页版 GitZip 的「勾选文件 → 打包 ZIP」流程做成扩展内的常驻功能：
+
+| 子功能 | 说明 |
+|:---|:---|
+| **勾选打包** | 文件列表悬停时出现复选框，勾选文件或文件夹后右下角悬浮胶囊显示已选数量，点击即打包为 ZIP |
+| **文件夹递归** | 通过 Git Tree API 递归展开文件夹，正确处理子目录、符号链接与 Git LFS 指针 |
+| **命名模板** | 内置多套命名预设（`{repo}`、`{repo}-{branch}`、`{owner}-{repo}`、`{repo}_{path}_{ts}` 等），也可自定义模板 |
+| **进度面板** | 扫描 / 下载 / 压缩 / 保存四阶段实时进度，可随时取消；展开后查看文件数量、源大小、ZIP 大小与失败详情 |
+| **右键菜单** | 在文件或文件夹上右键可直接下载当前项，或一次性下载全部已勾选项 |
+| **Token 提速** | 匿名访问 GitHub API 每小时仅 60 次，可在设置中填入 Personal Access Token 提高限额 |
+| **完成提示** | 可弹出系统通知、播放提示音，并选择在完成后自动打开 ZIP |
+
+- 单次打包上限 500 个文件、单文件上限 100 MB（GitHub API 限制），并发下载 5 个文件
+- 下载全程在浏览器本地完成：逐文件拉取内容后在前端组装 ZIP，不上传任何数据
+- 悬浮胶囊固定于右下角，与 README 大纲按钮并排，配色与圆角跟随主题统一
+- 仅作用于 `github.com` 仓库页，Gist / Status 等子域不注入
+
+### 6. 扩展屏蔽
 
 基于 `chrome.management` 检测其他扩展是否会注入 GitHub 页面，并允许用户勾选屏蔽：
 
@@ -114,7 +134,7 @@
 - 只恢复「由本扩展禁用」的扩展（记录在 `github_blocked_runtime`），不会误开启用户手动禁用的扩展
 - Chrome 未提供按站点禁用扩展的公开 API，因此屏蔽为全局禁用，靠「仅在 GitHub 页面生效」把影响范围压到最小
 
-## 📦 安装使用
+## 安装使用
 
 ### 前置要求
 
@@ -145,13 +165,14 @@ pnpm build
 3. 点击 **加载解压缩的扩展**
 4. 选择项目中的 `dist` 目录
 
+> 
 > 也可以直接从 [Releases](https://github.com/Aurorp1g/github-helper/releases) 下载打包好的 `extension.zip`，解压后加载。
 
-## 🛠️ 开发指南
+## 开发指南
 
 ### 项目命令
 
-```bash
+```
 # 安装依赖
 pnpm install
 
@@ -212,9 +233,17 @@ pnpm typecheck
 │   ├── download/                # 高速下载
 │   │   ├── index.ts             # Raw / Clone / Release / ZIP 注入与生命周期
 │   │   └── sources.ts           # 公益加速源数据与随机负载均衡
+│   ├── gitzip/                  # GitZip 打包下载（移植自 GitZipPro）
+│   │   ├── index.ts             # 文件勾选、悬浮胶囊与进度面板
+│   │   ├── downloader.ts        # Git Tree 递归扫描、并发下载与 ZIP 组装
+│   │   ├── background.ts        # 右键菜单、系统通知与消息转发
+│   │   ├── content.css         # 胶囊与进度面板样式
+│   │   ├── constants.ts        # API 地址、文件上限与命名预设
+│   │   ├── messages.ts          # 界面文案
+│   │   └── types.ts             # 下载流程类型定义
 │   ├── popup/                   # 弹出窗口
 │   │   ├── popup.html           # 分组式 HTML 结构
-│   │   ├── popup.css            # 深色样式表（设计令牌驱动）
+│   │   ├── popup.css           # 深色样式表（设计令牌驱动）
 │   │   └── popup.ts             # 声明式开关绑定与加速源列表
 │   └── lib/                     # 工具库
 │       ├── extensions.ts        # 扩展检测与 GitHub 域名匹配
@@ -225,7 +254,7 @@ pnpm typecheck
 └── dist/                        # 构建输出目录
 ```
 
-## 🔑 核心模块
+## 核心模块
 
 ### src/i18n/engine.ts - 翻译引擎
 
@@ -289,6 +318,26 @@ pnpm typecheck
 - `buildRawSources()` / `buildCloneSources()` - 按自定义源插入对应位置
 - `buildDownloadSources()` - 随机洗牌后挑选若干美国节点，自定义源置于首位
 
+### src/gitzip/index.ts - GitZip 打包下载
+
+- `applyGitzip()` / `removeGitzip()` - 启动 / 关闭打包下载，注入复选框、悬浮胶囊与进度面板
+- `ensureDownloadButton()` - 创建胶囊按钮并按已勾选数量刷新文案与状态
+- `updateButtonPosition()` / `setupDockObserver()` - 胶囊定位，检测到 README 大纲按钮时自动横向并排
+- `attachAllRows()` - 为文件列表行挂载复选框、文件大小与双击选择
+- `startDownload()` - 汇总勾选项交给下载器，驱动进度面板各阶段状态
+
+### src/gitzip/downloader.ts - 打包下载核心
+
+- `resolveGitHubUrl()` - 解析 blob / tree 链接，识别文件、文件夹与分支
+- `collectGroup*()` - 通过 Contents API 与 Git Tree API 递归收集文件，支持符号链接与忽略规则
+- `fetchFile()` / `fetchBlob()` - 按 blob 或 raw 拉取内容并校验大小
+- `start()` - 并发下载（上限 5）后在前端组装 ZIP，按命名模板输出文件名
+
+### src/gitzip/background.ts - 打包下载后台
+
+- 注册右键菜单（已勾选项 / 当前文件 / 当前文件夹），转发下载与取消消息
+- 处理下载完成通知、提示音与 `chrome.downloads` 保存状态
+
 ### src/background/index.ts - 后台服务
 
 - `syncBlockedExtensions()` - 读取设置与当前标签页 URL，按需屏蔽或恢复所选扩展
@@ -342,9 +391,18 @@ pnpm typecheck
 | `custom_raw_url` | string | 自定义 Raw 加速源 |
 | `custom_clone_url` | string | 自定义 Git Clone 加速源 |
 | `custom_download_url` | string | 自定义 Release / ZIP 加速源 |
+| `enable_gitzip` | boolean | GitZip 打包下载 |
+| `gitzip_show_file_sizes` | boolean | 文件列表显示文件大小 |
+| `gitzip_double_click_select` | boolean | 双击文件行勾选 / 取消勾选 |
+| `gitzip_naming_preset` | string | ZIP 命名预设 |
+| `gitzip_naming_custom` | string | 自定义 ZIP 命名模板（留空则用预设） |
+| `gitzip_notify_show` | boolean | 下载完成系统通知 |
+| `gitzip_notify_sound` | boolean | 下载完成提示音 |
+| `gitzip_notify_open` | boolean | 完成后自动打开 ZIP |
+| `gitzip_github_token` | string | GitHub Personal Access Token，提高 API 限额 |
 | `github_blocked_extensions` | string[] | 在 GitHub 页面屏蔽的扩展 ID 列表 |
 
-## 🚀 自动化发布
+## 自动化发布
 
 仓库内置 GitHub Actions 工作流 [build-release.yml](.github/workflows/build-release.yml)：
 
@@ -356,7 +414,7 @@ git tag v1.1.0
 git push origin master --tags
 ```
 
-## 🧰 UserCSS 编译工具
+## UserCSS 编译工具
 
 [scripts/userstyle.ts](scripts/userstyle.ts) 是一个通用的 UserCSS（uso 预处理器）编译器，把带变量的样式源文件按你选定的配置编译成纯 CSS，可用于任意来自 userstyles 生态的 `*.user.css` 文件。
 
@@ -414,18 +472,18 @@ pnpm userstyle -- theme.user.css --config theme.config.json --out-dir styles/
 - `outputs` 按 `include` / `exclude` 的域名子串匹配拆分，同一块可进入多个输出；未指定 `outputs` 时输出单文件
 - `title` / `author` 用于生成文件头注释；配置中不存在的变量名会给出提示
 
-## ⚠️ 注意事项
+## 注意事项
 
 1. **词库文件** - `src/i18n/locals.js` 包含静态翻译词典与正则规则，`src/i18n/locals.d.ts` 提供类型声明
 2. **构建产物** - `dist/` 目录可直接加载为浏览器扩展
 3. **主题样式** - `src/theme/styles/` 下为已编译好的成品 CSS，运行时按域名直接注入，构建阶段无需再编译
-4. **权限说明** - 申请 `storage`（设置持久化）、`management`（读取与屏蔽其他扩展）、`tabs`（读取当前标签页 URL）、`downloads`（单文件快捷下载跨域下载）四项权限，并包含一个后台 Service Worker；不发起任何网络请求（加速链接由浏览器直接访问）
+4. **权限说明** - 申请 `storage`（设置持久化）、`management`（读取与屏蔽其他扩展）、`tabs`（读取当前标签页 URL）、`downloads`（单文件快捷下载与 ZIP 保存）、`contextMenus`（打包下载右键菜单）、`notifications`（下载完成通知）六项权限，并声明 `api.github.com` / `raw.githubusercontent.com` 主机权限，供 GitZip 按需拉取文件内容
 5. **兼容性** - 仅支持 Manifest V3 (Chromium 88+)
-6. **第三方来源** - 高速下载模块移植自 [XIU2/UserScript](https://github.com/XIU2/UserScript) 的 GithubEnhanced-High-Speed-Download，遵循 GPL-3.0，相关文件头部已保留来源声明；公益加速源可用性由各提供方决定，失效节点会持续调整
-7. **作用域限制** - 高速下载仅在 `github.com` 生效，Gist / Status / Skills / Education 等子域只启用主题、翻译与大纲
+6. **第三方来源** - 高速下载模块移植自 [XIU2/UserScript](https://github.com/XIU2/UserScript) 的 GithubEnhanced-High-Speed-Download，遵循 GPL-3.0；GitZip 打包下载模块迁移自 [GitZipPro](https://github.com/fthux/GitZipPro)，相关文件头部均已保留来源声明；公益加速源可用性由各提供方决定，失效节点会持续调整
+7. **作用域限制** - 高速下载与 GitZip 打包下载仅在 `github.com` 生效，Gist / Status / Skills / Education 等子域只启用主题、翻译与大纲
 8. **扩展屏蔽的局限** - Chrome 未提供按站点禁用扩展的公开 API，屏蔽为全局禁用，仅在当前标签页属于 `github.com` / `githubstatus.com` / `github.io` 时生效，切换到其他站点后自动恢复；已被注入的脚本需刷新页面才会完全移除
 
-## 📄 开源协议
+## 开源协议
 
 本项目基于 [GNU GPL v3](LICENSE) 开源协议发布。
 

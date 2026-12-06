@@ -8,6 +8,7 @@ import {
   removeDownloadAcceleration,
 } from "../download";
 import { applyFileIcons } from "../file-icons";
+import { applyGitzip, removeGitzip } from "../gitzip";
 import { initI18n, setTranslationEnabled } from "../i18n/engine";
 import { DEFAULT_SETTINGS, loadSettings, type Settings } from "../lib/settings";
 import { applyTheme, removeTheme } from "../theme";
@@ -27,6 +28,19 @@ const DOWNLOAD_KEYS: Array<keyof Settings> = [
   "custom_raw_url",
   "custom_clone_url",
   "custom_download_url",
+];
+
+const GITZIP_KEYS: Array<keyof Settings> = [
+  "enable_gitzip",
+  "gitzip_show_file_sizes",
+  "gitzip_double_click_select",
+  "gitzip_button_position",
+  "gitzip_naming_preset",
+  "gitzip_naming_custom",
+  "gitzip_notify_show",
+  "gitzip_notify_sound",
+  "gitzip_notify_open",
+  "gitzip_github_token",
 ];
 
 void bootstrap();
@@ -69,6 +83,12 @@ function applySettings(settings: Settings): void {
 
   applyFileIcons(settings.enable_file_icons);
 
+  if (settings.enable_gitzip) {
+    applyGitzip(settings);
+  } else {
+    removeGitzip();
+  }
+
   if (isDownloadAccelerationEnabled(settings)) {
     applyDownloadAcceleration(settings);
   } else {
@@ -81,6 +101,7 @@ function disableAllFeatures(): void {
   removeReadmeToc();
   removeReadmeTranslate();
   applyFileIcons(false);
+  removeGitzip();
   removeDownloadAcceleration();
 }
 
@@ -130,6 +151,20 @@ function watchSettings(): void {
 
     if (changes.enable_file_icons) {
       applyFileIcons(changes.enable_file_icons.newValue !== false);
+    }
+
+    if (GITZIP_KEYS.some(key => key in changes)) {
+      void loadSettings()
+        .then(next => {
+          if (next.enable_gitzip) {
+            applyGitzip(next);
+          } else {
+            removeGitzip();
+          }
+        })
+        .catch(error => {
+          console.error("[GitHub Helper] 应用 GitZip 设置失败", error);
+        });
     }
 
     if (DOWNLOAD_KEYS.some(key => key in changes)) {

@@ -18,6 +18,16 @@ export interface Settings {
   custom_clone_url: string;
   custom_download_url: string;
   github_blocked_extensions: string[];
+  enable_gitzip: boolean;
+  gitzip_show_file_sizes: boolean;
+  gitzip_double_click_select: boolean;
+  gitzip_button_position: string;
+  gitzip_naming_preset: string;
+  gitzip_naming_custom: string;
+  gitzip_notify_show: boolean;
+  gitzip_notify_sound: boolean;
+  gitzip_notify_open: boolean;
+  gitzip_github_token: string;
 }
 
 export const SETTING_KEYS = [
@@ -36,6 +46,16 @@ export const SETTING_KEYS = [
   "custom_clone_url",
   "custom_download_url",
   "github_blocked_extensions",
+  "enable_gitzip",
+  "gitzip_show_file_sizes",
+  "gitzip_double_click_select",
+  "gitzip_button_position",
+  "gitzip_naming_preset",
+  "gitzip_naming_custom",
+  "gitzip_notify_show",
+  "gitzip_notify_sound",
+  "gitzip_notify_open",
+  "gitzip_github_token",
 ] as const;
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -54,6 +74,16 @@ export const DEFAULT_SETTINGS: Settings = {
   custom_clone_url: "",
   custom_download_url: "",
   github_blocked_extensions: [],
+  enable_gitzip: true,
+  gitzip_show_file_sizes: true,
+  gitzip_double_click_select: true,
+  gitzip_button_position: "bottom-right",
+  gitzip_naming_preset: "{repo}-{branch}-{path}_{ts}",
+  gitzip_naming_custom: "",
+  gitzip_notify_show: true,
+  gitzip_notify_sound: true,
+  gitzip_notify_open: false,
+  gitzip_github_token: "",
 };
 
 export async function loadSettings(): Promise<Settings> {
@@ -101,6 +131,34 @@ export async function loadSettings(): Promise<Settings> {
     custom_clone_url: pickString(stored.custom_clone_url),
     custom_download_url: pickString(stored.custom_download_url),
     github_blocked_extensions: pickStringArray(stored.github_blocked_extensions),
+    enable_gitzip: pickBoolean(stored.enable_gitzip, DEFAULT_SETTINGS.enable_gitzip),
+    gitzip_show_file_sizes: pickBoolean(
+      stored.gitzip_show_file_sizes,
+      DEFAULT_SETTINGS.gitzip_show_file_sizes
+    ),
+    gitzip_double_click_select: pickBoolean(
+      stored.gitzip_double_click_select,
+      DEFAULT_SETTINGS.gitzip_double_click_select
+    ),
+    gitzip_button_position: pickStringWithFallback(
+      stored.gitzip_button_position,
+      DEFAULT_SETTINGS.gitzip_button_position
+    ),
+    gitzip_naming_preset: pickString(stored.gitzip_naming_preset),
+    gitzip_naming_custom: pickString(stored.gitzip_naming_custom),
+    gitzip_notify_show: pickBoolean(
+      stored.gitzip_notify_show,
+      DEFAULT_SETTINGS.gitzip_notify_show
+    ),
+    gitzip_notify_sound: pickBoolean(
+      stored.gitzip_notify_sound,
+      DEFAULT_SETTINGS.gitzip_notify_sound
+    ),
+    gitzip_notify_open: pickBoolean(
+      stored.gitzip_notify_open,
+      DEFAULT_SETTINGS.gitzip_notify_open
+    ),
+    gitzip_github_token: pickString(stored.gitzip_github_token),
   };
 }
 
@@ -124,6 +182,10 @@ function pickIndex(value: unknown): number {
 
 function pickString(value: unknown): string {
   return typeof value === "string" ? value : "";
+}
+
+function pickStringWithFallback(value: unknown, fallback: string): string {
+  return typeof value === "string" && value ? value : fallback;
 }
 
 function pickStringArray(value: unknown): string[] {

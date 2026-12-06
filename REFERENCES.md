@@ -9,6 +9,7 @@
 | Stylus | https://github.com/openstyles/stylus | 样式管理器 | UserCSS 编译工具的语法与配置参考（`@advanced` / `@var` / `/*[[name]]*/` 等） |
 | GitHub-Dark | https://github.com/StylishThemes/GitHub-Dark | UserCSS 主题 | 深色主题的来源样式（`github-dark.user.css`） |
 | UserScript | https://github.com/XIU2/UserScript | 油猴脚本合集 | 高速下载模块 `GithubEnhanced-High-Speed-Download` 的移植来源 |
+| GitZipPro | https://github.com/fthux/GitZipPro | GitZip 打包下载扩展 | 打包下载模块（文件勾选、Git Tree 递归、ZIP 组装、命名模板）的迁移来源 |
 
 ## 详细信息
 
@@ -33,3 +34,10 @@
 - **参考内容**：`GithubEnhanced-High-Speed-Download` 的加速节点、注入逻辑与页面适配（GPL-3.0）
 - **对应实现**：[src/download/index.ts](src/download/index.ts)、[src/download/sources.ts](src/download/sources.ts)
 - **检查更新**：https://github.com/XIU2/UserScript/commits/master
+
+### 4. GitZipPro
+
+- **仓库**：https://github.com/fthux/GitZipPro
+- **参考内容**：GitZip 式的「勾选文件 → 打包 ZIP」流程、文件夹递归收集、ZIP 命名模板与进度反馈
+- **对应实现**：[src/gitzip/index.ts](src/gitzip/index.ts)、[src/gitzip/downloader.ts](src/gitzip/downloader.ts)、[src/gitzip/background.ts](src/gitzip/background.ts)、[src/gitzip/content.css](src/gitzip/content.css)
+- **检查更新**：https://github.com/fthux/GitZipPro/commits
