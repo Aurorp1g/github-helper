@@ -16,6 +16,7 @@
 |:---|:---|
 | 🎨 **深色美化** | 内置 GitHub Dark 主题，固定主色 `#4f8cc9`、背景 `#202020`，无需额外安装样式管理器 |
 | 🌐 **智能翻译** | 本地词库驱动，自动检测并翻译 GitHub 页面上的英文文本 |
+| 📝 **README 翻译** | README 框右上角一键把正文译为简体中文，调用浏览器内置翻译模型，离线运行、不消耗额度，再次点击恢复原文 |
 | ⚡ **实时更新** | MutationObserver 监听 DOM 变化，动态加载的内容即时翻译 |
 | 🎯 **精确识别** | 多页面类型智能检测，覆盖 Issue、PR、Code、Gist、Status 等全场景 |
 | 📑 **README 大纲** | 在 README / Markdown 文档页右下角生成悬浮目录，滚动高亮当前章节，点击即可跳转 |
@@ -50,6 +51,18 @@
 - 支持静态词条、正则规则、标题、属性（`title` / `placeholder` / `aria-label` 等）
 - 适配 GitHub 新版 React `GlobalNav` 与 Primer Portal 组件
 - 支持 `turbo:load` 等页面切换事件，无需刷新即可翻译新页面
+
+#### README 翻译
+
+在 README 框右上角注入一个「翻译」按钮，点击后把 README 正文翻译为简体中文，翻译完成按钮变为「显示原文」，再次点击即可还原：
+
+- 基于浏览器内置 `Translator` API（Chrome / Edge 138+ 稳定提供），推理完全在本地进行，不联网、不消耗额度
+- 首次使用某个语言对时浏览器会按需下载语言包（`en-zh` 约 200 MB），之后可离线使用
+- 用 `TreeWalker` 只收集文本节点并原地替换，保留原有前后空白，不破坏 Markdown 结构与锚点
+- 跳过 `pre` / `code` 等代码块，自动识别源语言，已是中文的 README 不会重复翻译
+- 长段落按句子边界切分后再翻译，按钮实时显示「下载语言包 x%」与「翻译中 x%」
+- 按钮自适应 README 框布局：有 `.Box-header` 时排入工具条右侧，否则绝对定位到容器右上角
+- 非仓库页且 README 框内存在编辑铅笔图标（如自己的个人主页）时不注入，避免遮挡编辑入口
 
 ### 3. README 大纲
 
@@ -95,6 +108,7 @@
 
 - Microsoft Edge (Chromium) 或 Google Chrome (版本 ≥ 88)
 - 或其他基于 Chromium 的浏览器
+- README 翻译依赖浏览器内置 `Translator` API，需要 Chrome / Edge 138 及以上版本；低版本仅该功能不可用，其余功能不受影响
 
 ### 安装步骤
 
@@ -157,7 +171,7 @@ pnpm typecheck
 │   ├── background/              # 🛡️ 后台服务
 │   │   └── index.ts             #    按当前标签页动态屏蔽 / 恢复所选扩展
 │   ├── content/                 # 📝 内容脚本
-│   │   └── index.ts             #    入口：读取设置、装配四大功能
+│   │   └── index.ts             #    入口：读取设置、装配各功能模块
 │   ├── i18n/                    # 🌐 界面中文化
 │   │   ├── engine.ts            #    翻译引擎
 │   │   ├── locals.js            #    I18N 词库（纯数据）
@@ -170,6 +184,8 @@ pnpm typecheck
 │   │       └── status.css       #      githubstatus.com
 │   ├── toc/                     # 📑 README 大纲
 │   │   └── index.ts             #    悬浮目录的挂载、渲染与滚动高亮
+│   ├── readme-translate/        # 📝 README 翻译
+│   │   └── index.ts             #    翻译按钮注入、文本收集与译文还原
 │   ├── download/                # 🚀 高速下载
 │   │   ├── index.ts             #    Raw / Clone / Release / ZIP 注入与生命周期
 │   │   └── sources.ts           #    公益加速源数据与随机负载均衡
@@ -211,6 +227,16 @@ pnpm typecheck
 - `updateActive()` - 按滚动位置高亮当前章节
 - `mount()` / `unmount()` - Shadow DOM 面板的挂载与销毁
 
+### src/readme-translate/index.ts - README 翻译
+
+- `apply()` / `remove()` - 启动 / 关闭翻译按钮，注册页面切换与 DOM 监听
+- `attach()` - 按 README 框结构把按钮放到右上角（`.Box-header` 内联或绝对定位）
+- `translateReadme()` - 收集文本、检测源语言、创建翻译实例并逐段翻译
+- `collectTextNodes()` - 用 `TreeWalker` 收集文本节点，跳过代码块与纯中文内容
+- `splitChunks()` - 按句子边界切分长段落，避免单次翻译超长
+- `restoreOriginal()` - 还原全部原文，支持按钮二次点击
+- `shouldSkip()` - 非仓库页且存在编辑铅笔图标时跳过注入
+
 ### src/download/index.ts - 高速下载
 
 - `applyDownloadAcceleration()` - 启动下载加速，注册页面切换与 DOM 监听
@@ -244,7 +270,7 @@ pnpm typecheck
 
 ### src/content/index.ts - 内容脚本入口
 
-- `bootstrap()` - 读取设置并装配四大功能
+- `bootstrap()` - 读取设置并装配各功能模块
 - `watchSettings()` - 监听 `chrome.storage` 变更，实现开关即时生效
 
 ### src/popup/popup.ts - 设置面板

@@ -11,6 +11,7 @@ import { initI18n, setTranslationEnabled } from "../i18n/engine";
 import { DEFAULT_SETTINGS, loadSettings, type Settings } from "../lib/settings";
 import { applyTheme, removeTheme } from "../theme";
 import { applyReadmeToc, removeReadmeToc } from "../toc";
+import { apply as applyReadmeTranslate } from "../readme-translate";
 
 const DOWNLOAD_KEYS: Array<keyof Settings> = [
   "enable_raw_accel",
@@ -35,6 +36,7 @@ async function bootstrap(): Promise<void> {
     console.error("[GitHub Helper] 读取设置失败，按默认设置运行", error);
     initI18n(true);
     applyReadmeToc();
+    applyReadmeTranslate();
     applyDownloadAcceleration(DEFAULT_SETTINGS);
     watchSettings();
     return;
@@ -49,6 +51,8 @@ async function bootstrap(): Promise<void> {
   } else {
     removeReadmeToc();
   }
+
+  applyReadmeTranslate();
 
   if (isDownloadAccelerationEnabled(settings)) {
     applyDownloadAcceleration(settings);
