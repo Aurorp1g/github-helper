@@ -12,7 +12,10 @@ import { initI18n, setTranslationEnabled } from "../i18n/engine";
 import { DEFAULT_SETTINGS, loadSettings, type Settings } from "../lib/settings";
 import { applyTheme, removeTheme } from "../theme";
 import { applyReadmeToc, removeReadmeToc } from "../toc";
-import { apply as applyReadmeTranslate } from "../readme-translate";
+import { apply as applyReadmeTranslate, remove as removeReadmeTranslate } from "../readme-translate";
+
+let currentSettings: Settings | null = null;
+let i18nStarted = false;
 
 const DOWNLOAD_KEYS: Array<keyof Settings> = [
   "enable_raw_accel",
@@ -26,25 +29,33 @@ const DOWNLOAD_KEYS: Array<keyof Settings> = [
   "custom_download_url",
 ];
 
-applyTheme();
 void bootstrap();
 
 async function bootstrap(): Promise<void> {
-  let settings;
+  let settings: Settings;
   try {
     settings = await loadSettings();
   } catch (error) {
     console.error("[GitHub Helper] 读取设置失败，按默认设置运行", error);
-    initI18n(true);
-    applyReadmeToc();
-    applyReadmeTranslate();
-    applyFileIcons(DEFAULT_SETTINGS.enable_file_icons);
-    applyDownloadAcceleration(DEFAULT_SETTINGS);
-    watchSettings();
+    settings = DEFAULT_SETTINGS;
+  }
+
+  applySettings(settings);
+  watchSettings();
+}
+
+function applySettings(settings: Settings): void {
+  currentSettings = settings;
+  syncTranslation(settings.enable_extension && settings.enable_translation);
+
+  if (!settings.enable_extension) {
+    disableAllFeatures();
     return;
   }
 
-  if (!settings.enable_theme) {
+  if (settings.enable_theme) {
+    applyTheme();
+  } else {
     removeTheme();
   }
 
@@ -63,14 +74,39 @@ async function bootstrap(): Promise<void> {
   } else {
     removeDownloadAcceleration();
   }
+}
 
-  initI18n(settings.enable_translation);
-  watchSettings();
+function disableAllFeatures(): void {
+  removeTheme();
+  removeReadmeToc();
+  removeReadmeTranslate();
+  applyFileIcons(false);
+  removeDownloadAcceleration();
+}
+
+function syncTranslation(enabled: boolean): void {
+  if (!i18nStarted) {
+    initI18n(enabled);
+    i18nStarted = true;
+    return;
+  }
+  setTranslationEnabled(enabled);
 }
 
 function watchSettings(): void {
   chrome.storage.onChanged.addListener((changes, area) => {
     if (area !== "local") return;
+
+    if (changes.enable_extension) {
+      void loadSettings()
+        .then(applySettings)
+        .catch(error => {
+          console.error("[GitHub Helper] 应用总开关设置失败", error);
+        });
+      return;
+    }
+
+    if (!currentSettings?.enable_extension) return;
 
     if (changes.enable_theme) {
       if (changes.enable_theme.newValue === false) {

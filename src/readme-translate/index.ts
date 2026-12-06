@@ -287,6 +287,10 @@ function unmount(): void {
   generation++;
   articleObserver?.disconnect();
   articleObserver = null;
+
+  entries.forEach((entry) => {
+    if (entry.node.isConnected) entry.node.nodeValue = entry.original;
+  });
   entries = [];
   destroyTranslator();
   window.clearTimeout(statusTimer);

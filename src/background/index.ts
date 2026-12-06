@@ -72,9 +72,16 @@ async function enableExtension(id: string): Promise<void> {
 
 async function syncBlockedExtensions(): Promise<void> {
   const settings = await loadSettings();
+  const runtimeDisabled = await getRuntimeDisabled();
+
+  if (!settings.enable_extension) {
+    for (const id of runtimeDisabled) await enableExtension(id);
+    if (runtimeDisabled.length > 0) await setRuntimeDisabled([]);
+    return;
+  }
+
   const blocked = settings.github_blocked_extensions;
   const onGitHub = isGitHubUrl(await getActiveUrl());
-  const runtimeDisabled = await getRuntimeDisabled();
   const nextRuntime = [...runtimeDisabled];
 
   if (onGitHub) {
@@ -116,7 +123,10 @@ chrome.windows.onFocusChanged.addListener(() => scheduleSync());
 chrome.runtime.onStartup.addListener(() => scheduleSync());
 chrome.runtime.onInstalled.addListener(() => scheduleSync());
 chrome.storage.onChanged.addListener((changes, area) => {
-  if (area === "local" && changes.github_blocked_extensions) scheduleSync();
+  if (area !== "local") return;
+  if (changes.github_blocked_extensions || changes.enable_extension) {
+    scheduleSync();
+  }
 });
 
 scheduleSync();

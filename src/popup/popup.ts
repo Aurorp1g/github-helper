@@ -15,6 +15,7 @@ type StringSettingKey = {
 }[keyof Settings];
 
 const TOGGLE_BINDINGS: ReadonlyArray<readonly [string, BooleanSettingKey]> = [
+  ["toggle-extension", "enable_extension"],
   ["toggle-theme", "enable_theme"],
   ["toggle-translation", "enable_translation"],
   ["toggle-file-icons", "enable_file_icons"],
@@ -35,6 +36,7 @@ const INPUT_BINDINGS: ReadonlyArray<readonly [string, StringSettingKey]> = [
 const rawSourceSelect = byId<HTMLSelectElement>("raw-source");
 const refreshButton = byId<HTMLButtonElement>("refresh-page");
 const versionBadge = byId<HTMLElement>("version");
+const masterToggle = byId<HTMLInputElement>("toggle-extension");
 
 let currentSettings: Settings | null = null;
 
@@ -92,6 +94,30 @@ function populateRawSources(): void {
   }
 }
 
+function updateMasterState(enabled: boolean): void {
+  document.body.classList.toggle("extension-off", !enabled);
+  masterToggle.title = enabled
+    ? "扩展总开关：关闭后暂停全部功能，设置会保留"
+    : "扩展总开关：已暂停全部功能，开启后按原有设置恢复";
+
+  for (const [id] of TOGGLE_BINDINGS) {
+    if (id === "toggle-extension") continue;
+    byId<HTMLInputElement>(id).disabled = !enabled;
+  }
+  for (const [id] of INPUT_BINDINGS) {
+    byId<HTMLInputElement>(id).disabled = !enabled;
+  }
+  rawSourceSelect.disabled = !enabled;
+
+  const extensionSwitches =
+    byId<HTMLElement>("extension-list").querySelectorAll<HTMLInputElement>(
+      "input.switch"
+    );
+  extensionSwitches.forEach(switchElement => {
+    switchElement.disabled = !enabled;
+  });
+}
+
 function updateExtensionCount(count: number): void {
   const badge = byId<HTMLElement>("ext-count");
   badge.textContent = count > 0 ? `已屏蔽 ${count} 个` : "选择屏蔽项";
@@ -141,6 +167,7 @@ function buildExtensionItem(ext: GitHubExtension): HTMLElement {
   toggle.type = "checkbox";
   toggle.className = "switch";
   toggle.checked = ext.blocked;
+  toggle.disabled = currentSettings?.enable_extension === false;
   toggle.addEventListener("change", () => {
     void toggleBlockedExtension(ext.id, toggle.checked);
   });
@@ -211,6 +238,7 @@ async function init(): Promise<void> {
       byId<HTMLInputElement>(id).value = settings[key];
     }
 
+    updateMasterState(settings.enable_extension);
     populateRawSources();
     await renderExtensions(settings.github_blocked_extensions);
   } catch (error) {
@@ -231,6 +259,10 @@ versionBadge.textContent = `v${chrome.runtime.getManifest().version}`;
 
 for (const [id, key] of TOGGLE_BINDINGS) bindToggle(id, key);
 for (const [id, key] of INPUT_BINDINGS) bindInput(id, key);
+
+masterToggle.addEventListener("change", () => {
+  updateMasterState(masterToggle.checked);
+});
 
 rawSourceSelect.addEventListener("change", () => {
   const index = Number.parseInt(rawSourceSelect.value, 10);

@@ -3,6 +3,7 @@
  * 作者：Aurorp1g
  */
 export interface Settings {
+  enable_extension: boolean;
   enable_theme: boolean;
   enable_translation: boolean;
   enable_file_icons: boolean;
@@ -20,6 +21,7 @@ export interface Settings {
 }
 
 export const SETTING_KEYS = [
+  "enable_extension",
   "enable_theme",
   "enable_translation",
   "enable_file_icons",
@@ -37,6 +39,7 @@ export const SETTING_KEYS = [
 ] as const;
 
 export const DEFAULT_SETTINGS: Settings = {
+  enable_extension: true,
   enable_theme: true,
   enable_translation: true,
   enable_file_icons: true,
@@ -56,6 +59,10 @@ export const DEFAULT_SETTINGS: Settings = {
 export async function loadSettings(): Promise<Settings> {
   const stored = await chrome.storage.local.get([...SETTING_KEYS]);
   return {
+    enable_extension: pickBoolean(
+      stored.enable_extension,
+      DEFAULT_SETTINGS.enable_extension
+    ),
     enable_theme: pickBoolean(stored.enable_theme, DEFAULT_SETTINGS.enable_theme),
     enable_translation: pickBoolean(
       stored.enable_translation,

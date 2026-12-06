@@ -118,6 +118,11 @@ body::-webkit-scrollbar-thumb:hover {
     0 6px 16px -6px rgba(0, 0, 0, 0.7);
 }
 
+.title {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
 .title h1 {
   font-size: 14px;
   font-weight: 600;
@@ -126,9 +131,21 @@ body::-webkit-scrollbar-thumb:hover {
 }
 
 .title p {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   margin-top: 2px;
-  font-size: 11px;
+  font-size: 10px;
   color: var(--text-muted);
+}
+
+#toggle-extension {
+  transform: scale(0.75);
+  transform-origin: left center;
+}
+
+.master-switch {
+  flex: 0 0 auto;
 }
 
 .settings {
@@ -144,6 +161,32 @@ body::-webkit-scrollbar-thumb:hover {
   border-radius: var(--radius-card);
   background: var(--bg-card);
   box-shadow: var(--shadow-card);
+}
+
+body.extension-off .group {
+  opacity: 0.55;
+}
+
+body.extension-off .group .setting {
+  cursor: not-allowed;
+}
+
+body.extension-off .group .setting:hover {
+  background: transparent;
+}
+
+body.extension-off .group .setting:hover::before {
+  opacity: 0;
+}
+
+.switch:disabled {
+  cursor: not-allowed;
+}
+
+.select:disabled,
+.text-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
 }
 
 .group-header {
