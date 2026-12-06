@@ -8,6 +8,8 @@
 
 body {
   width: 340px;
+  max-height: 600px;
+  overflow-y: auto;
   background: #0d1117;
   color: #e6edf3;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC",
@@ -84,6 +86,91 @@ body {
   margin-top: 1px;
   font-size: 11px;
   color: #8b949e;
+}
+
+.section-title {
+  padding: 12px 16px 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #8b949e;
+  text-transform: uppercase;
+  border-top: 1px solid #21262d;
+}
+
+.setting-select {
+  cursor: default;
+}
+
+.select {
+  flex: 0 0 auto;
+  max-width: 140px;
+  padding: 4px 6px;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  background: #161b22;
+  color: #e6edf3;
+  font-family: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.select:focus-visible {
+  outline: 2px solid #4f8cc9;
+  outline-offset: 2px;
+}
+
+.custom-sources {
+  border-top: 1px solid #21262d;
+}
+
+.custom-sources summary {
+  padding: 10px 16px;
+  font-size: 11px;
+  color: #8b949e;
+  cursor: pointer;
+  user-select: none;
+}
+
+.custom-sources summary:hover {
+  color: #e6edf3;
+}
+
+.custom-sources summary:focus-visible {
+  outline: 2px solid #4f8cc9;
+  outline-offset: -2px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0 16px 10px;
+}
+
+.field-name {
+  font-size: 11px;
+  color: #8b949e;
+}
+
+.text-input {
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid #30363d;
+  border-radius: 6px;
+  background: #161b22;
+  color: #e6edf3;
+  font-family: inherit;
+  font-size: 11px;
+}
+
+.text-input::placeholder {
+  color: #6e7681;
+}
+
+.text-input:focus-visible {
+  border-color: #4f8cc9;
+  outline: none;
 }
 
 .switch {

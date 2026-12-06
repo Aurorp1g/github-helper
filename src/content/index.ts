@@ -2,10 +2,26 @@
  * GitHub Helper - 内容脚本入口
  * 作者：Aurorp1g
  */
+import {
+  applyDownloadAcceleration,
+  isDownloadAccelerationEnabled,
+  removeDownloadAcceleration,
+} from "../download";
 import { initI18n, setTranslationEnabled } from "../i18n/engine";
-import { loadSettings } from "../lib/settings";
+import { DEFAULT_SETTINGS, loadSettings, type Settings } from "../lib/settings";
 import { applyTheme, removeTheme } from "../theme";
 import { applyReadmeToc, removeReadmeToc } from "../toc";
+
+const DOWNLOAD_KEYS: Array<keyof Settings> = [
+  "enable_raw_accel",
+  "enable_quick_download",
+  "enable_git_clone",
+  "enable_download_accel",
+  "raw_source_index",
+  "custom_raw_url",
+  "custom_clone_url",
+  "custom_download_url",
+];
 
 applyTheme();
 void bootstrap();
@@ -18,6 +34,8 @@ async function bootstrap(): Promise<void> {
     console.error("[GitHub Helper] 读取设置失败，按默认设置运行", error);
     initI18n(true);
     applyReadmeToc();
+    applyDownloadAcceleration(DEFAULT_SETTINGS);
+    watchSettings();
     return;
   }
 
@@ -29,6 +47,12 @@ async function bootstrap(): Promise<void> {
     applyReadmeToc();
   } else {
     removeReadmeToc();
+  }
+
+  if (isDownloadAccelerationEnabled(settings)) {
+    applyDownloadAcceleration(settings);
+  } else {
+    removeDownloadAcceleration();
   }
 
   initI18n(settings.enable_translation);
@@ -57,6 +81,20 @@ function watchSettings(): void {
       } else {
         applyReadmeToc();
       }
+    }
+
+    if (DOWNLOAD_KEYS.some(key => key in changes)) {
+      void loadSettings()
+        .then(next => {
+          if (isDownloadAccelerationEnabled(next)) {
+            applyDownloadAcceleration(next);
+          } else {
+            removeDownloadAcceleration();
+          }
+        })
+        .catch(error => {
+          console.error("[GitHub Helper] 应用高速下载设置失败", error);
+        });
     }
   });
 }

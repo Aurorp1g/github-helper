@@ -6,35 +6,76 @@ export interface Settings {
   enable_theme: boolean;
   enable_translation: boolean;
   enable_readme_toc: boolean;
+  enable_raw_accel: boolean;
+  enable_quick_download: boolean;
+  enable_git_clone: boolean;
+  enable_download_accel: boolean;
+  raw_source_index: number;
+  custom_raw_url: string;
+  custom_clone_url: string;
+  custom_download_url: string;
 }
 
 export const SETTING_KEYS = [
   "enable_theme",
   "enable_translation",
   "enable_readme_toc",
+  "enable_raw_accel",
+  "enable_quick_download",
+  "enable_git_clone",
+  "enable_download_accel",
+  "raw_source_index",
+  "custom_raw_url",
+  "custom_clone_url",
+  "custom_download_url",
 ] as const;
 
 export const DEFAULT_SETTINGS: Settings = {
   enable_theme: true,
   enable_translation: true,
   enable_readme_toc: true,
+  enable_raw_accel: true,
+  enable_quick_download: true,
+  enable_git_clone: true,
+  enable_download_accel: true,
+  raw_source_index: 1,
+  custom_raw_url: "",
+  custom_clone_url: "",
+  custom_download_url: "",
 };
 
 export async function loadSettings(): Promise<Settings> {
   const stored = await chrome.storage.local.get([...SETTING_KEYS]);
   return {
-    enable_theme:
-      typeof stored.enable_theme === "boolean"
-        ? stored.enable_theme
-        : DEFAULT_SETTINGS.enable_theme,
-    enable_translation:
-      typeof stored.enable_translation === "boolean"
-        ? stored.enable_translation
-        : DEFAULT_SETTINGS.enable_translation,
-    enable_readme_toc:
-      typeof stored.enable_readme_toc === "boolean"
-        ? stored.enable_readme_toc
-        : DEFAULT_SETTINGS.enable_readme_toc,
+    enable_theme: pickBoolean(stored.enable_theme, DEFAULT_SETTINGS.enable_theme),
+    enable_translation: pickBoolean(
+      stored.enable_translation,
+      DEFAULT_SETTINGS.enable_translation
+    ),
+    enable_readme_toc: pickBoolean(
+      stored.enable_readme_toc,
+      DEFAULT_SETTINGS.enable_readme_toc
+    ),
+    enable_raw_accel: pickBoolean(
+      stored.enable_raw_accel,
+      DEFAULT_SETTINGS.enable_raw_accel
+    ),
+    enable_quick_download: pickBoolean(
+      stored.enable_quick_download,
+      DEFAULT_SETTINGS.enable_quick_download
+    ),
+    enable_git_clone: pickBoolean(
+      stored.enable_git_clone,
+      DEFAULT_SETTINGS.enable_git_clone
+    ),
+    enable_download_accel: pickBoolean(
+      stored.enable_download_accel,
+      DEFAULT_SETTINGS.enable_download_accel
+    ),
+    raw_source_index: pickIndex(stored.raw_source_index),
+    custom_raw_url: pickString(stored.custom_raw_url),
+    custom_clone_url: pickString(stored.custom_clone_url),
+    custom_download_url: pickString(stored.custom_download_url),
   };
 }
 
@@ -43,4 +84,19 @@ export async function saveSetting<K extends keyof Settings>(
   value: Settings[K]
 ): Promise<void> {
   await chrome.storage.local.set({ [key]: value });
+}
+
+function pickBoolean(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+function pickIndex(value: unknown): number {
+  if (typeof value === "number" && Number.isInteger(value) && value >= 0) {
+    return value;
+  }
+  return DEFAULT_SETTINGS.raw_source_index;
+}
+
+function pickString(value: unknown): string {
+  return typeof value === "string" ? value : "";
 }

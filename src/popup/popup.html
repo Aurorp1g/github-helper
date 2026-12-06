@@ -40,6 +40,64 @@
       </div>
       <input type="checkbox" id="toggle-readme-toc" class="switch" />
     </label>
+
+    <div class="section-title">高速下载</div>
+
+    <label class="setting">
+      <div class="setting-info">
+        <span class="setting-name">Raw 加速</span>
+        <span class="setting-desc">在文件页 Raw 按钮旁添加加速节点</span>
+      </div>
+      <input type="checkbox" id="toggle-raw-accel" class="switch" />
+    </label>
+
+    <label class="setting">
+      <div class="setting-info">
+        <span class="setting-name">单文件快捷下载</span>
+        <span class="setting-desc">在文件列表悬停显示 ☁ 下载图标</span>
+      </div>
+      <input type="checkbox" id="toggle-quick-download" class="switch" />
+    </label>
+
+    <label class="setting">
+      <div class="setting-info">
+        <span class="setting-name">Git Clone 加速</span>
+        <span class="setting-desc">为 HTTPS / SSH 克隆地址添加加速命令</span>
+      </div>
+      <input type="checkbox" id="toggle-git-clone" class="switch" />
+    </label>
+
+    <label class="setting">
+      <div class="setting-info">
+        <span class="setting-name">Release / ZIP 加速</span>
+        <span class="setting-desc">为 Release 附件与 Download ZIP 添加加速链接</span>
+      </div>
+      <input type="checkbox" id="toggle-download-accel" class="switch" />
+    </label>
+
+    <label class="setting setting-select">
+      <div class="setting-info">
+        <span class="setting-name">Raw 加速源</span>
+        <span class="setting-desc">单文件快捷下载使用的加速节点</span>
+      </div>
+      <select id="raw-source" class="select"></select>
+    </label>
+
+    <details class="custom-sources">
+      <summary>自定义加速源</summary>
+      <label class="field">
+        <span class="field-name">Raw 加速源</span>
+        <input type="url" id="custom-raw-url" class="text-input" placeholder="https://example.com/https://raw.githubusercontent.com" />
+      </label>
+      <label class="field">
+        <span class="field-name">Git Clone 加速源</span>
+        <input type="url" id="custom-clone-url" class="text-input" placeholder="https://example.com/https://github.com" />
+      </label>
+      <label class="field">
+        <span class="field-name">Release / ZIP 加速源</span>
+        <input type="url" id="custom-download-url" class="text-input" placeholder="https://example.com/https://github.com" />
+      </label>
+    </details>
   </main>
 
   <footer class="footer">
