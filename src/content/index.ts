@@ -10,6 +10,7 @@ import {
 import { applyFileIcons } from "../file-icons";
 import { applyGitzip, removeGitzip } from "../gitzip";
 import { initI18n, setTranslationEnabled } from "../i18n/engine";
+import { isExtensionContextAlive, onExtensionContextInvalidated } from "../lib/messaging";
 import { DEFAULT_SETTINGS, loadSettings, type Settings } from "../lib/settings";
 import { applyTheme, removeTheme } from "../theme";
 import { applyReadmeToc, removeReadmeToc } from "../toc";
@@ -46,7 +47,20 @@ const GITZIP_KEYS: Array<keyof Settings> = [
 void bootstrap();
 
 async function bootstrap(): Promise<void> {
+  onExtensionContextInvalidated(() => {
+    console.warn("[GitHub Helper] 扩展上下文已失效（扩展被更新或重载），请刷新页面");
+    try {
+      disableAllFeatures();
+    } catch (error) {
+      console.warn("[GitHub Helper] 清理失效上下文时出错", error);
+    }
+  });
+
   let settings: Settings;
+  if (!isExtensionContextAlive()) {
+    console.warn("[GitHub Helper] 扩展上下文不可用，跳过初始化（请刷新页面）");
+    return;
+  }
   try {
     settings = await loadSettings();
   } catch (error) {

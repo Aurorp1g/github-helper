@@ -3,6 +3,7 @@
  * 图标资源来自 aurorp1g.aurora-icon-theme（VS Code 图标主题），仅迁移文件与文件夹图标替换能力。
  * 作者：Aurorp1g
  */
+import { safeRuntimeGetURL } from "../lib/messaging";
 
 export const AURORA_ICON_CLASS = "gh-aurora-icon";
 export const AURORA_HIDDEN_ATTR = "data-gh-aurora-hidden";
@@ -192,7 +193,11 @@ async function ensureTheme(): Promise<void> {
 }
 
 async function loadTheme(): Promise<void> {
-  const response = await fetch(chrome.runtime.getURL(THEME_PATH));
+  const themeUrl = safeRuntimeGetURL(THEME_PATH);
+  if (!themeUrl) {
+    throw new Error("Extension context invalidated");
+  }
+  const response = await fetch(themeUrl);
   if (!response.ok) {
     throw new Error(`HTTP ${response.status}`);
   }
@@ -560,7 +565,7 @@ function iconUrlFor(
   const fileName = resolver.definitions.get(iconName) ?? resolver.definitions.get(fallback);
   if (!fileName) return null;
 
-  return chrome.runtime.getURL(`${ICON_DIR}/${fileName}`);
+  return safeRuntimeGetURL(`${ICON_DIR}/${fileName}`);
 }
 
 function resolveFileIcon(resolver: IconResolver, name: string): string {

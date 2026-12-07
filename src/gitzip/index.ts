@@ -3,6 +3,11 @@
  * 功能迁移自 GitZipPro（https://github.com/fthux/GitZipPro）
  * 作者：Aurorp1g
  */
+import {
+  addRuntimeMessageListener,
+  removeRuntimeMessageListener,
+  safeSendMessage,
+} from "../lib/messaging";
 import type { Settings } from "../lib/settings";
 import {
   DEFAULT_BUTTON_POSITION,
@@ -603,18 +608,13 @@ function getContextMenuItem(row: Element) {
 }
 
 function updateContextMenuItem(item: ReturnType<typeof getContextMenuItem>): void {
-  chrome.runtime.sendMessage(
-    {
-      type: GZP_UPDATE_CONTEXT_MENU,
-      enabled: Boolean(item),
-      href: item ? item.href : null,
-      itemName: item ? item.itemName : null,
-      itemType: item ? item.itemType : null,
-    },
-    () => {
-      void chrome.runtime.lastError;
-    }
-  );
+  safeSendMessage({
+    type: GZP_UPDATE_CONTEXT_MENU,
+    enabled: Boolean(item),
+    href: item ? item.href : null,
+    itemName: item ? item.itemName : null,
+    itemType: item ? item.itemType : null,
+  });
 }
 
 function clearContextMenuSelection(): void {
@@ -1027,12 +1027,7 @@ function renderProgressPanel(): void {
 
 function showErrorNotification(error: DownloadError): void {
   if (!runtime.download.notifyShow) return;
-  chrome.runtime.sendMessage(
-    { type: GZP_SHOW_ERROR_NOTIFICATION, message: error.message },
-    () => {
-      void chrome.runtime.lastError;
-    }
-  );
+  safeSendMessage({ type: GZP_SHOW_ERROR_NOTIFICATION, message: error.message });
 }
 
 function startDownload(items: Map<Element, string> | null): void {
@@ -1400,7 +1395,7 @@ function setupListeners(): void {
 
   history.pushState = patchedPushState as typeof history.pushState;
 
-  chrome.runtime.onMessage.addListener(runtimeMessageListener);
+  addRuntimeMessageListener(runtimeMessageListener);
 
   if (systemThemeQuery) {
     const onSystemThemeChange = () => applyDownloadTheme();
@@ -1436,11 +1431,7 @@ function teardown(): void {
 
   history.pushState = originalPushState;
 
-  try {
-    chrome.runtime.onMessage.removeListener(runtimeMessageListener);
-  } catch {
-    // ignore
-  }
+  removeRuntimeMessageListener(runtimeMessageListener);
 
   document.getElementById(STYLE_ID)?.remove();
   document.querySelectorAll(".gzp-cb-wrapper").forEach((el) => el.parentNode?.removeChild(el));

@@ -4,6 +4,12 @@
  */
 import JSZip from "jszip";
 import {
+  addRuntimeMessageListener,
+  isExtensionContextAlive,
+  removeRuntimeMessageListener,
+  safeSendMessage,
+} from "../lib/messaging";
+import {
   CONCURRENCY_LIMIT,
   GITHUB_API_BASE,
   GITHUB_RAW_BASE,
@@ -31,13 +37,16 @@ const DEFAULT_TOKEN_ACCESS_MODE = "anonymous";
 
 function sendMessageToBackground<T = any>(message: Record<string, unknown>): Promise<T> {
   return new Promise((resolve, reject) => {
-    chrome.runtime.sendMessage(message, (response) => {
-      if (chrome.runtime.lastError) {
-        reject(new Error(chrome.runtime.lastError.message));
+    const sent = safeSendMessage<T>(message, (response, error) => {
+      if (error) {
+        reject(new Error(error));
         return;
       }
-      resolve(response as T);
+      resolve(response);
     });
+    if (!sent) {
+      reject(new Error("Extension context invalidated"));
+    }
   });
 }
 
@@ -1023,7 +1032,7 @@ function waitForSaveCompletion(
   emitProgress: (progress: DownloadProgress) => void,
   getDownloadId: () => number | null
 ): Promise<any> {
-  if (!chrome.runtime.onMessage || typeof chrome.runtime.onMessage.addListener !== "function") {
+  if (!isExtensionContextAlive()) {
     return Promise.resolve({ status: "complete" });
   }
 
@@ -1032,7 +1041,7 @@ function waitForSaveCompletion(
     let settled = false;
 
     const cleanup = () => {
-      chrome.runtime.onMessage.removeListener(listener);
+      removeRuntimeMessageListener(listener);
       signal.removeEventListener("abort", onAbort);
     };
 
@@ -1079,14 +1088,15 @@ function waitForSaveCompletion(
     const onAbort = () => {
       const downloadId = getDownloadId();
       if (downloadId != null) {
-        chrome.runtime.sendMessage({ type: GZP_CANCEL_DOWNLOAD, taskId, downloadId }, () => {
-          void chrome.runtime.lastError;
-        });
+        safeSendMessage({ type: GZP_CANCEL_DOWNLOAD, taskId, downloadId });
       }
       finish(reject, createAbortError());
     };
 
-    chrome.runtime.onMessage.addListener(listener);
+    if (!addRuntimeMessageListener(listener)) {
+      finish(resolve, { status: "complete" });
+      return;
+    }
     signal.addEventListener("abort", onAbort, { once: true });
     cancelWaiter = (error?: DownloadError) => finish(reject, error || createAbortError());
   });
@@ -1343,7 +1353,7 @@ export function start(
       });
 
       await new Promise<void>((resolve, reject) => {
-        chrome.runtime.sendMessage(
+        const sent = safeSendMessage<{ ok?: boolean; downloadId?: number; error?: string }>(
           {
             type: GZP_DOWNLOAD_FILE,
             taskId,
@@ -1354,23 +1364,24 @@ export function start(
             notifyShow,
             notifyOpen,
           },
-          (resp: any) => {
-            if (chrome.runtime.lastError) {
-              return reject(new Error(chrome.runtime.lastError.message));
+          (resp, error) => {
+            if (error) {
+              return reject(new Error(error));
             }
             if (!resp || !resp.ok) {
               return reject(new Error((resp && resp.error) || "Download failed in background"));
             }
-            downloadId = resp.downloadId;
+            downloadId = resp.downloadId ?? null;
             if (signal.aborted) {
-              chrome.runtime.sendMessage({ type: GZP_CANCEL_DOWNLOAD, taskId, downloadId }, () => {
-                void chrome.runtime.lastError;
-              });
+              safeSendMessage({ type: GZP_CANCEL_DOWNLOAD, taskId, downloadId });
               return reject(createAbortError());
             }
             resolve();
           }
         );
+        if (!sent) {
+          reject(new Error("Extension context invalidated"));
+        }
       });
 
       await saveCompletion;

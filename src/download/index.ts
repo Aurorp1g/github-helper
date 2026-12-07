@@ -4,6 +4,7 @@
  * 将 Tampermonkey 的菜单命令与 GM_* 存储替换为扩展设置与弹窗开关。
  */
 import { AURORA_HIDDEN_ATTR, AURORA_ICON_CLASS } from "../file-icons";
+import { safeSendMessage } from "../lib/messaging";
 import type { Settings } from "../lib/settings";
 import {
   buildCloneSources,
@@ -493,14 +494,17 @@ function bindQuickDownloadLink(
 }
 
 function requestDownload(url: string, filename: string): void {
-  chrome.runtime.sendMessage(
+  const sent = safeSendMessage(
     { type: DOWNLOAD_MESSAGE_TYPE, url, filename },
-    response => {
-      if (chrome.runtime.lastError || !response?.ok) {
+    (response: { ok?: boolean } | undefined, error) => {
+      if (error || !response?.ok) {
         window.open(url, "_blank", "noopener,noreferrer");
       }
     }
   );
+  if (!sent) {
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
 }
 
 function rebindQuickDownload(): void {
