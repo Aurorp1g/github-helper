@@ -140,6 +140,10 @@ function isRepoFilePage(): boolean {
   return !thirdSegment || thirdSegment === "tree" || thirdSegment === "blob" || parts.length === 2;
 }
 
+function isAuroraOverflowRow(row: Element): boolean {
+  return row.hasAttribute("data-gh-aurora-overflow");
+}
+
 function getFileRows(): HTMLElement[] {
   const selectors = [
     'table[aria-label="Files"] tbody tr',
@@ -158,7 +162,9 @@ function getFileRows(): HTMLElement[] {
       continue;
     }
     if (rows.length > 0) {
-      return Array.from(rows).filter((row) => !row.closest(".markdown-body")) as HTMLElement[];
+      return Array.from(rows).filter(
+        (row) => !row.closest(".markdown-body") && !isAuroraOverflowRow(row)
+      ) as HTMLElement[];
     }
   }
   return [];
@@ -320,6 +326,10 @@ async function fetchFileSize(fileHref: string): Promise<string> {
   }
 }
 
+function isVirtualRow(row: Element): boolean {
+  return row.hasAttribute("data-gh-aurora-virtual");
+}
+
 function clearAllFileSizes(): void {
   fileSizeAbortControllers.forEach((controller) => controller.abort());
   fileSizeAbortControllers.clear();
@@ -330,6 +340,7 @@ function clearAllFileSizes(): void {
   document.querySelectorAll("table[data-gzp-colspan-fixed]").forEach((table) => {
     table.removeAttribute("data-gzp-colspan-fixed");
     table.querySelectorAll("[colspan]").forEach((cell) => {
+      if (cell.closest('[data-gh-aurora-virtual="1"]')) return;
       const currentColspan = parseInt(cell.getAttribute("colspan") || "0", 10);
       if (currentColspan >= 4 && currentColspan <= 11) {
         cell.setAttribute("colspan", (currentColspan - 1).toString());
@@ -340,6 +351,9 @@ function clearAllFileSizes(): void {
 
 async function displayFileSizeInRow(row: Element): Promise<void> {
   if (row.querySelector(".gzp-file-size-cell")) return;
+
+  // 虚拟行的名称单元格已跨列且其余列被隐藏，插入大小列会让整张表多出一列。
+  if (isVirtualRow(row)) return;
 
   const dateColumnSelectors = [
     "td:last-child",
@@ -383,6 +397,7 @@ async function displayFileSizeInRow(row: Element): Promise<void> {
   if (table && !table.hasAttribute("data-gzp-colspan-fixed")) {
     table.setAttribute("data-gzp-colspan-fixed", "true");
     table.querySelectorAll("[colspan]").forEach((cell) => {
+      if (cell.closest('[data-gh-aurora-virtual="1"]')) return;
       const currentColspan = parseInt(cell.getAttribute("colspan") || "0", 10);
       if (currentColspan >= 3 && currentColspan <= 10) {
         cell.setAttribute("colspan", (currentColspan + 1).toString());
@@ -492,7 +507,19 @@ function createCheckbox(row: Element, isChecked = false): { wrapper: HTMLElement
 }
 
 function attachRowBehavior(row: Element): void {
-  if (row.classList.contains("gzp-row-initialized")) return;
+  // 「…」行只用于跳转到目录，不参与打包下载。
+  if (isAuroraOverflowRow(row)) {
+    row.classList.remove("gzp-row", "gzp-row-initialized", "gzp-row--selected");
+    row.querySelectorAll(".gzp-cb-wrapper, .gzp-checkbox, .gzp-file-size-cell").forEach((node) => node.remove());
+    selectedItems.delete(row);
+    return;
+  }
+
+  if (row.querySelector(".gzp-cb-wrapper")) {
+    row.classList.add("gzp-row-initialized", "gzp-row");
+    if (selectedItems.has(row)) row.classList.add("gzp-row--selected");
+    return;
+  }
 
   const isParentDirectoryRow =
     row.querySelector(
@@ -533,6 +560,8 @@ function attachRowBehavior(row: Element): void {
     cb.checked = true;
     row.classList.add("gzp-row--selected");
     wrapper.classList.add("gzp-cb-wrapper--visible");
+  } else {
+    row.classList.remove("gzp-row--selected");
   }
 
   row.addEventListener("mouseenter", () => wrapper.classList.add("gzp-cb-wrapper--visible"));
