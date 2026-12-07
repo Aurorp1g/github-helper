@@ -2,6 +2,7 @@
  * GitHub Helper - 内容脚本入口
  * 作者：Aurorp1g
  */
+import { applyDirCollapse, removeDirCollapse } from "../dir-collapse";
 import {
   applyDownloadAcceleration,
   isDownloadAccelerationEnabled,
@@ -96,6 +97,7 @@ function applySettings(settings: Settings): void {
   applyReadmeTranslate();
 
   applyFileIcons(settings.enable_file_icons);
+  applyDirCollapse(settings.enable_dir_collapse);
 
   if (settings.enable_gitzip) {
     applyGitzip(settings);
@@ -115,6 +117,7 @@ function disableAllFeatures(): void {
   removeReadmeToc();
   removeReadmeTranslate();
   applyFileIcons(false);
+  removeDirCollapse();
   removeGitzip();
   removeDownloadAcceleration();
 }
@@ -165,6 +168,10 @@ function watchSettings(): void {
 
     if (changes.enable_file_icons) {
       applyFileIcons(changes.enable_file_icons.newValue !== false);
+    }
+
+    if (changes.enable_dir_collapse) {
+      applyDirCollapse(changes.enable_dir_collapse.newValue !== false);
     }
 
     if (GITZIP_KEYS.some(key => key in changes)) {

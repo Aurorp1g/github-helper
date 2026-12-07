@@ -7,6 +7,7 @@ export interface Settings {
   enable_theme: boolean;
   enable_translation: boolean;
   enable_file_icons: boolean;
+  enable_dir_collapse: boolean;
   enable_readme_toc: boolean;
   enable_raw_accel: boolean;
   enable_quick_download: boolean;
@@ -35,6 +36,7 @@ export const SETTING_KEYS = [
   "enable_theme",
   "enable_translation",
   "enable_file_icons",
+  "enable_dir_collapse",
   "enable_readme_toc",
   "enable_raw_accel",
   "enable_quick_download",
@@ -63,6 +65,7 @@ export const DEFAULT_SETTINGS: Settings = {
   enable_theme: true,
   enable_translation: true,
   enable_file_icons: true,
+  enable_dir_collapse: true,
   enable_readme_toc: true,
   enable_raw_accel: true,
   enable_quick_download: true,
@@ -105,6 +108,10 @@ export async function loadSettings(): Promise<Settings> {
     enable_file_icons: pickBoolean(
       stored.enable_file_icons,
       DEFAULT_SETTINGS.enable_file_icons
+    ),
+    enable_dir_collapse: pickBoolean(
+      stored.enable_dir_collapse,
+      DEFAULT_SETTINGS.enable_dir_collapse
     ),
     enable_raw_accel: pickBoolean(
       stored.enable_raw_accel,

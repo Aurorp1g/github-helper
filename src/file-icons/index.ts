@@ -56,6 +56,9 @@ const TREE_ICON_SELECTOR =
 
 const MUTATION_SELECTOR = `${ICON_SELECTOR}, ${TREE_ICON_SELECTOR}, ${TREE_ROW_SELECTOR}, img.${AURORA_ICON_CLASS}`;
 
+/** 目录链折叠模块改写行名称后广播的事件，用于让图标按新名称重新解析。 */
+const DIR_COLLAPSE_CHANGED_EVENT = "gh-helper:dir-collapse-changed";
+
 type IconMode = "dark" | "light";
 
 interface ThemeIconDefinition {
@@ -213,6 +216,7 @@ function registerListeners(): void {
 
   document.addEventListener("DOMContentLoaded", scheduleScan, { once: true });
   document.addEventListener("click", handleGutterClick, true);
+  document.addEventListener(DIR_COLLAPSE_CHANGED_EVENT, scheduleScan);
   window.addEventListener("turbo:load", scheduleScan);
   window.addEventListener("turbo:render", scheduleScan);
   window.addEventListener("popstate", scheduleScan);
@@ -286,6 +290,8 @@ function scan(): void {
       if (source.isConnected) restoreIcon(source);
       return;
     }
+
+    if (source) syncIconTarget(image, source);
 
     refreshImage(image, mode);
     syncGutter(image, source);
@@ -545,6 +551,30 @@ function refreshImage(image: HTMLImageElement, mode: IconMode): void {
   }
 }
 
+/**
+ * 目录链折叠会把合并链改写成单层目录名（如 `.github/workflows` → `.github`），
+ * 而图标是按改写前的名称缓存解析结果的。这里在每次扫描时用当前链接重新解析，
+ * 名称变化则更新缓存，使 `.github` 之类有专属图标的目录能正确显示。
+ */
+function syncIconTarget(image: HTMLImageElement, source: SVGElement): void {
+  if (!source.closest(REPO_LIST_SELECTOR)) return;
+
+  const target = readTarget(source);
+  if (!target) return;
+  if (image.dataset.ghAuroraName === target.name) return;
+
+  image.dataset.ghAuroraName = target.name;
+
+  if (target.path) {
+    image.dataset.ghAuroraPath = target.path;
+  } else {
+    delete image.dataset.ghAuroraPath;
+  }
+
+  image.dataset.ghAuroraFolder = target.folder ? "1" : "0";
+  image.dataset.ghAuroraExpanded = target.expanded ? "1" : "0";
+}
+
 function iconUrlFor(
   name: string,
   folder: boolean,
@@ -770,6 +800,16 @@ function resolveExpandPath(
   context: RepoContext,
   name: string
 ): string {
+  /**
+   * 目录链折叠（dir-collapse）会在图标扫描之后改写链接 href，
+   * 此时 image.dataset.ghAuroraPath 仍是合并链的完整路径。
+   * 因此真实行优先从当前 href 实时解析，避免展开到错误的深层目录。
+   */
+  if (!row.hasAttribute("data-gh-aurora-virtual")) {
+    const anchorPath = readRowAnchorPath(row);
+    if (anchorPath) return anchorPath;
+  }
+
   const explicit = image.dataset.ghAuroraPath ?? row.dataset.ghAuroraPath;
   if (explicit) return explicit;
 
@@ -783,6 +823,13 @@ function resolveExpandPath(
   }
 
   return joinPath(context.path, name);
+}
+
+function readRowAnchorPath(row: HTMLElement): string | null {
+  const anchor = row.querySelector<HTMLAnchorElement>(".react-directory-truncate > a");
+  if (!anchor || anchor.closest(UP_TREE_SELECTOR)) return null;
+
+  return readAnchorPath(anchor);
 }
 
 function computeChildIndent(row: HTMLElement, image: HTMLImageElement): number {

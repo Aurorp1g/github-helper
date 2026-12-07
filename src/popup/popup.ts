@@ -20,6 +20,7 @@ const TOGGLE_BINDINGS: ReadonlyArray<readonly [string, BooleanSettingKey]> = [
   ["toggle-theme", "enable_theme"],
   ["toggle-translation", "enable_translation"],
   ["toggle-file-icons", "enable_file_icons"],
+  ["toggle-dir-collapse", "enable_dir_collapse"],
   ["toggle-readme-toc", "enable_readme_toc"],
   ["toggle-raw-accel", "enable_raw_accel"],
   ["toggle-quick-download", "enable_quick_download"],
