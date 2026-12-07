@@ -10,6 +10,7 @@
 | GitHub-Dark | https://github.com/StylishThemes/GitHub-Dark | UserCSS 主题 | 深色主题的来源样式（`github-dark.user.css`） |
 | UserScript | https://github.com/XIU2/UserScript | 油猴脚本合集 | 高速下载模块 `GithubEnhanced-High-Speed-Download` 的移植来源 |
 | GitZipPro | https://github.com/fthux/GitZipPro | GitZip 打包下载扩展 | 打包下载模块（文件勾选、Git Tree 递归、ZIP 组装、命名模板）的迁移来源 |
+| GitHub Enhancer Extension | https://github.com/oopsunix/github-enhancer-extension | GitHub 界面增强扩展 | 返回顶部、时间格式化、图片文件布局、图片预览四个界面增强功能的参考来源 |
 
 ## 详细信息
 
@@ -41,3 +42,14 @@
 - **参考内容**：GitZip 式的「勾选文件 → 打包 ZIP」流程、文件夹递归收集、ZIP 命名模板与进度反馈
 - **对应实现**：[src/gitzip/index.ts](src/gitzip/index.ts)、[src/gitzip/downloader.ts](src/gitzip/downloader.ts)、[src/gitzip/background.ts](src/gitzip/background.ts)、[src/gitzip/content.css](src/gitzip/content.css)
 - **检查更新**：https://github.com/fthux/GitZipPro/commits
+
+### 5. GitHub Enhancer Extension
+
+- **仓库**：https://github.com/oopsunix/github-enhancer-extension
+- **参考内容**：
+  - 返回顶部：滚动超过阈值后显示悬浮按钮，点击平滑回到顶部，并自动避让页面右下角已有的悬浮元素
+  - 时间格式化：把 `<relative-time>` 的「3 天前」改写为可配置格式的绝对时间，悬浮显示完整时间
+  - 图片文件布局：仓库图片目录支持平铺 / 全宽 / 列表视图切换，按目录层级平铺并记忆上次选择
+  - 图片预览：单击 README、Issue、PR 中的图片打开全屏预览，支持缩放、拖拽、翻页与下载
+- **对应实现**：[src/back-to-top/index.ts](src/back-to-top/index.ts)、[src/time-format/index.ts](src/time-format/index.ts)、[src/image-file-layout/index.ts](src/image-file-layout/index.ts)、[src/image-preview/index.ts](src/image-preview/index.ts)
+- **检查更新**：https://github.com/oopsunix/github-enhancer-extension/commits
