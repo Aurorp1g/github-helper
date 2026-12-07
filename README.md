@@ -47,7 +47,7 @@
 | `githubstatus.com` | [status.css](src/theme/styles/status.css) |
 
 <p align="center">
-  <img src="screenshots/aurorp1g-profile.png" alt="GitHub Helper Profile" />
+  <img src="screenshots/aurorp1g-profile.png" style="width:75%; height:auto;" alt="GitHub Helper Profile" />
 </p>
 
 #### 文件图标
@@ -61,7 +61,7 @@
 - 图标以 `<img>` 加载扩展内资源（`web_accessible_resources`），原 SVG 仅隐藏不删除，关闭开关即完整还原
 
 <p align="center">
-  <img src="screenshots/github-helper.png" alt="GitHub Helper Icon Theme" />
+  <img src="screenshots/github-helper.png" style="width:75%; height:auto;" alt="GitHub Helper Icon Theme" />
 </p>
 
 ### 2. 界面中文化
@@ -86,7 +86,7 @@
 - 非仓库页且 README 框内存在编辑铅笔图标（如自己的个人主页）时不注入，避免遮挡编辑入口
 
 <p align="center">
-  <img src="screenshots/README-tran.png" alt="GitHub Helper README Translation" />
+  <img src="screenshots/README-tran.png" style="width:75%; height:auto;" alt="GitHub Helper README Translation" />
 </p>
 
 ### 3. README 大纲
@@ -100,7 +100,7 @@
 - 标题少于两个时自动隐藏，非 README 页面不显示
 
 <p align="center">
-  <img src="screenshots/README-outline.png" alt="GitHub Helper README Outline" />
+  <img src="screenshots/README-outline.png" style="width:75%; height:auto;" alt="GitHub Helper README Outline" />
 </p>
 
 ### 4. 高速下载
@@ -122,7 +122,7 @@
 - 关闭开关时完整还原：清除注入元素、回填被改写的输入框、解绑全部事件监听
 
 <p align="center">
-  <img src="screenshots/download.png" alt="GitHub Helper Download" />
+  <img src="screenshots/download.png" style="width:75%; height:auto;" alt="GitHub Helper Download" />
 </p>
 
 ### 5. GitZip 打包下载
@@ -145,7 +145,7 @@
 - 仅作用于 `github.com` 仓库页，Gist / Status 等子域不注入
 
 <p align="center">
-  <img src="screenshots/gitzip.png" alt="GitHub Helper GitZip" />
+  <img src="screenshots/gitzip.png" style="width:75%; height:auto;" alt="GitHub Helper GitZip" />
 </p>
 
 ### 6. 扩展屏蔽
