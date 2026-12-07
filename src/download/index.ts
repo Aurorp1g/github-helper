@@ -16,6 +16,8 @@ import {
 
 const RAW_ACCEL_CLASS = "XIU2-RF";
 const QUICK_LINK_CLASS = "fileDownLink";
+const CARD_LINK_CLASS = "gh-image-layout-card-download";
+const CARD_STYLE_ID = "XIU2-card-download-style";
 const GIT_CLONE_CLASS = "XIU2-GC";
 const GIT_SSH_CLASS = "XIU2-GCS";
 const GIT_GROUP_CLASS = "XIU2-GCP";
@@ -70,6 +72,7 @@ let enabled = false;
 let observer: MutationObserver | null = null;
 let lastURL = "";
 let listenersRegistered = false;
+let cardQuickDownloadTimer = 0;
 
 const modifiedInputs: ModifiedInput[] = [];
 const copyBindings: CopyBinding[] = [];
@@ -113,6 +116,7 @@ export function applyDownloadAcceleration(settings: Settings): void {
   window.setTimeout(addRawFile, 1000);
   window.setTimeout(addRelease, 1000);
   window.setTimeout(addRawDownLink, 2000);
+  window.setTimeout(addCardQuickDownload, 2000);
 }
 
 export function removeDownloadAcceleration(): void {
@@ -129,6 +133,8 @@ function handleMutations(mutations: MutationRecord[]): void {
     lastURL = window.location.href;
     handlePageChange();
   }
+
+  if (hasAddedCards(mutations)) scheduleCardQuickDownload();
 
   if (window.location.pathname.includes("/releases")) {
     for (const mutation of mutations) {
@@ -185,6 +191,7 @@ function handlePageChange(): void {
   window.setTimeout(addRawFile, 1000);
   window.setTimeout(addRawDownLink, 2000);
   window.setTimeout(rebindQuickDownload, 1000);
+  window.setTimeout(addCardQuickDownload, 2000);
 }
 
 function registerListeners(): void {
@@ -520,6 +527,131 @@ function rebindQuickDownload(): void {
   });
 }
 
+function ensureCardStyles(): void {
+  if (document.getElementById(CARD_STYLE_ID)) return;
+
+  const style = document.createElement("style");
+  style.id = CARD_STYLE_ID;
+  style.textContent = `
+.${CARD_LINK_CLASS} {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  background: rgba(31, 35, 40, 0.72);
+  color: #ffffff;
+  text-decoration: none;
+  box-shadow: 0 1px 3px rgba(1, 4, 9, 0.28);
+  /* 默认隐藏，只在卡片悬停时出现；关掉 pointer-events 避免误点不可见图标。 */
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+.gh-image-layout-card:hover .${CARD_LINK_CLASS} {
+  opacity: 1;
+  pointer-events: auto;
+}
+.${CARD_LINK_CLASS}:hover {
+  background: #1a73e8;
+  opacity: 1;
+  pointer-events: auto;
+}
+@media (hover: none) {
+  .${CARD_LINK_CLASS} {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+.${CARD_LINK_CLASS} svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}`;
+  (document.head ?? document.documentElement).appendChild(style);
+}
+
+/**
+ * 图片平铺后原文件行被隐藏，行内的悬浮云图标看不到。
+ * 这里把云下载图标放进卡片的 end 插槽（图片右下角），点击行为与行内图标一致。
+ */
+function addCardQuickDownload(): void {
+  const settings = activeSettings;
+  if (!settings?.enable_quick_download) return;
+
+  const cards = document.querySelectorAll<HTMLElement>(
+    ".gh-image-layout-card[data-gh-image-layout-path]"
+  );
+  if (cards.length === 0) return;
+
+  const sources = buildRawSources(settings.custom_raw_url);
+  const index = Math.min(Math.max(settings.raw_source_index, 0), sources.length - 1);
+  const source = sources[index];
+  if (!source) return;
+
+  ensureCardStyles();
+
+  cards.forEach(card => {
+    // 目录卡片没有单文件直链，不提供加速下载。
+    if (card.dataset.ghImageLayoutKind === "directory") return;
+
+    const slot = card.querySelector<HTMLElement>(
+      '.gh-image-layout-card-slot[data-gh-image-layout-slot="end"]'
+    );
+    if (!slot || slot.querySelector(`.${CARD_LINK_CLASS}`)) return;
+
+    const path = card.dataset.ghImageLayoutPath ?? "";
+    const name = card.dataset.ghImageLayoutName ?? "";
+    if (!path) return;
+
+    const url = buildRawUrl(source, path);
+    const link = document.createElement("a");
+    link.href = url;
+    link.target = "_blank";
+    link.rel = "noreferrer noopener nofollow";
+    link.className = CARD_LINK_CLASS;
+    link.title = `「${source[1]}」\n\n点击 [☁] 图标即可通过加速源直接下载该文件；[中键] 或 [Ctrl + 左键] 会在新标签页打开原始链接。\n\n${source[2]}\n\n${QUICK_DOWNLOAD_TIP}`;
+    link.innerHTML = SVG_CLOUD;
+
+    bindQuickDownloadLink(link, name, url);
+    slot.appendChild(link);
+  });
+}
+
+function scheduleCardQuickDownload(): void {
+  if (cardQuickDownloadTimer) window.clearTimeout(cardQuickDownloadTimer);
+  cardQuickDownloadTimer = window.setTimeout(() => {
+    cardQuickDownloadTimer = 0;
+    // 图库重绘会丢弃旧卡片，顺手清理已失效的点击绑定，避免长期累积。
+    for (let i = quickLinkBindings.length - 1; i >= 0; i -= 1) {
+      const binding = quickLinkBindings[i];
+      if (binding.link.isConnected) continue;
+      binding.link.removeEventListener("click", binding.handler);
+      quickLinkBindings.splice(i, 1);
+    }
+    addCardQuickDownload();
+  }, 120);
+}
+
+function hasAddedCards(mutations: MutationRecord[]): boolean {
+  for (const mutation of mutations) {
+    for (const node of Array.from(mutation.addedNodes)) {
+      if (node.nodeType !== Node.ELEMENT_NODE) continue;
+      const element = node as HTMLElement;
+      if (
+        element.classList.contains("gh-image-layout-row") ||
+        element.classList.contains("gh-image-layout-card") ||
+        element.classList.contains("gh-image-layout-gallery") ||
+        element.querySelector(".gh-image-layout-card")
+      ) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 function setRowIconsVisible(row: HTMLElement, visible: boolean): void {
   row.querySelectorAll<HTMLElement>(ROW_ICON_SELECTOR).forEach(element => {
     if (element.tagName === "IMG") {
@@ -613,9 +745,14 @@ function cleanup(): void {
     observer = null;
   }
 
+  if (cardQuickDownloadTimer) {
+    window.clearTimeout(cardQuickDownloadTimer);
+    cardQuickDownloadTimer = 0;
+  }
+
   document
     .querySelectorAll(
-      `.${RAW_ACCEL_CLASS}, .${GIT_CLONE_CLASS}, .${GIT_SSH_CLASS}, .${RELEASE_CLASS}, .${ZIP_CLASS}, .${QUICK_LINK_CLASS}, .${RELEASE_STYLE_CLASS}`
+      `.${RAW_ACCEL_CLASS}, .${GIT_CLONE_CLASS}, .${GIT_SSH_CLASS}, .${RELEASE_CLASS}, .${ZIP_CLASS}, .${QUICK_LINK_CLASS}, .${CARD_LINK_CLASS}, .${RELEASE_STYLE_CLASS}`
     )
     .forEach(element => element.remove());
 
@@ -647,6 +784,7 @@ function cleanup(): void {
   quickLinkBindings.length = 0;
 
   document.getElementById(COLOR_STYLE_ID)?.remove();
+  document.getElementById(CARD_STYLE_ID)?.remove();
 }
 
 function copyText(text: string): void {

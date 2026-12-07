@@ -113,6 +113,53 @@
   background-color: var(--gzp-primary-light) !important;
 }
 
+/* ─── Gallery card checkbox ────────────────────────────────────────── */
+.gzp-card-cb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  box-sizing: border-box;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.88);
+  box-shadow: 0 1px 3px rgba(1, 4, 9, 0.2);
+  /* 默认隐藏，仅在卡片悬停或已勾选时出现；pointer-events 一并关掉，
+     避免鼠标还没悬停到卡片时就误点到看不见的复选框。 */
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.gh-image-layout-card:hover .gzp-card-cb,
+.gzp-card-cb:has(.gzp-checkbox:checked) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* 触屏设备没有 hover，控件必须常驻，否则永远无法勾选。 */
+@media (hover: none) {
+  .gzp-card-cb {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+[data-color-mode="dark"] .gzp-card-cb {
+  background: rgba(13, 17, 23, 0.85);
+}
+
+@media (prefers-color-scheme: dark) {
+  .gzp-card-cb {
+    background: rgba(13, 17, 23, 0.85);
+  }
+}
+
+.gh-image-layout-card:has(.gzp-card-cb .gzp-checkbox:checked) {
+  border-color: var(--gzp-primary-color) !important;
+  box-shadow: 0 0 0 1px var(--gzp-primary-color);
+}
+
 .gzp-cell {
   padding-left: 28px !important;
   box-sizing: border-box !important;

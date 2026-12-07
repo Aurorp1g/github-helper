@@ -30,6 +30,11 @@
   color: var(--fgColor-accent, #0969da);
 }
 
+.gh-image-layout-row > td {
+  padding: 0 16px;
+  vertical-align: top;
+}
+
 .gh-image-layout-gallery {
   display: grid;
   gap: 12px;
@@ -53,6 +58,37 @@
   border-radius: 8px;
   background: var(--bgColor-default, #ffffff);
   overflow: hidden;
+}
+
+.gh-image-layout-card-media {
+  position: relative;
+  display: block;
+}
+
+.gh-image-layout-card-media--row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gh-image-layout-card-slot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 2;
+}
+
+.gh-image-layout-card-media:not(.gh-image-layout-card-media--row) > .gh-image-layout-card-slot {
+  position: absolute;
+  bottom: 6px;
+}
+
+.gh-image-layout-card-media:not(.gh-image-layout-card-media--row) > .gh-image-layout-card-slot[data-gh-image-layout-slot="start"] {
+  left: 6px;
+}
+
+.gh-image-layout-card-media:not(.gh-image-layout-card-media--row) > .gh-image-layout-card-slot[data-gh-image-layout-slot="end"] {
+  right: 6px;
 }
 
 .gh-image-layout-card:hover {
@@ -89,11 +125,23 @@
 
 .gh-image-layout-card-other {
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
   gap: 8px;
+  min-width: 0;
   padding: 10px;
   border-radius: 6px;
   background: var(--bgColor-muted, #f6f8fa);
+  color: var(--fgColor-muted, #656d76);
+}
+
+.gh-image-layout-card-other .gh-image-layout-card-name {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.gh-image-layout-card a.gh-image-layout-card-other {
+  display: flex;
   color: var(--fgColor-muted, #656d76);
 }
 

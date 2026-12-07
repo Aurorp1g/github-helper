@@ -22,6 +22,7 @@ import type { DownloadError, DownloadProgress, DownloadResult, DownloadTask, Git
 import contentCss from "./content.css?raw";
 
 const STYLE_ID = "github-helper-gitzip-style";
+const CARD_SELECT_CLASS = "gzp-card-cb";
 
 const BTN_STATES = {
   IDLE: "idle",
@@ -203,6 +204,32 @@ function getPathFromRow(row: Element): string {
   return "";
 }
 
+function toPathname(value: string): string {
+  if (!value) return "";
+  try {
+    return new URL(value, location.origin).pathname;
+  } catch {
+    return value;
+  }
+}
+
+/**
+ * 行内选择框（含双击选择、导航清空）变化后，把状态同步回图库卡片上的选择框。
+ */
+function syncCardCheckbox(row: Element, checked: boolean): void {
+  const path = toPathname(getPathFromRow(row));
+  if (!path) return;
+  document
+    .querySelectorAll<HTMLElement>(".gh-image-layout-card[data-gh-image-layout-path]")
+    .forEach((card) => {
+      if (card.dataset.ghImageLayoutPath !== path) return;
+      const cb = card.querySelector<HTMLInputElement>(
+        `.${CARD_SELECT_CLASS} .gzp-checkbox`
+      );
+      if (cb) cb.checked = checked;
+    });
+}
+
 function formatSize(bytes: number): string {
   const units = ["B", "KB", "MB", "GB"];
   let size = bytes;
@@ -335,6 +362,17 @@ function isVirtualRow(row: Element): boolean {
   return row.hasAttribute("data-gh-aurora-virtual");
 }
 
+/**
+ * 图片布局插入的图库行不是真实文件行，它内部带有 blob/tree 链接，
+ * 会被行扫描误判为可下载项。必须排除，否则会在图库里塞入勾选框并改乱列布局。
+ */
+function isImageLayoutRow(row: Element): boolean {
+  return (
+    row.classList.contains("gh-image-layout-row") ||
+    Boolean(row.querySelector(".gh-image-layout-gallery"))
+  );
+}
+
 function clearAllFileSizes(): void {
   fileSizeAbortControllers.forEach((controller) => controller.abort());
   fileSizeAbortControllers.clear();
@@ -346,6 +384,7 @@ function clearAllFileSizes(): void {
     table.removeAttribute("data-gzp-colspan-fixed");
     table.querySelectorAll("[colspan]").forEach((cell) => {
       if (cell.closest('[data-gh-aurora-virtual="1"]')) return;
+      if (cell.closest(".gh-image-layout-row")) return;
       const currentColspan = parseInt(cell.getAttribute("colspan") || "0", 10);
       if (currentColspan >= 4 && currentColspan <= 11) {
         cell.setAttribute("colspan", (currentColspan - 1).toString());
@@ -403,6 +442,7 @@ async function displayFileSizeInRow(row: Element): Promise<void> {
     table.setAttribute("data-gzp-colspan-fixed", "true");
     table.querySelectorAll("[colspan]").forEach((cell) => {
       if (cell.closest('[data-gh-aurora-virtual="1"]')) return;
+      if (cell.closest(".gh-image-layout-row")) return;
       const currentColspan = parseInt(cell.getAttribute("colspan") || "0", 10);
       if (currentColspan >= 3 && currentColspan <= 10) {
         cell.setAttribute("colspan", (currentColspan + 1).toString());
@@ -501,6 +541,7 @@ function createCheckbox(row: Element, isChecked = false): { wrapper: HTMLElement
       selectedItems.delete(row);
       row.classList.remove("gzp-row--selected");
     }
+    syncCardCheckbox(row, cb.checked);
     updateDownloadButton();
   });
 
@@ -520,9 +561,21 @@ function attachRowBehavior(row: Element): void {
     return;
   }
 
+  if (isImageLayoutRow(row)) {
+    row.classList.remove("gzp-row", "gzp-row-initialized", "gzp-row--selected");
+    row.querySelectorAll(".gzp-cb-wrapper, .gzp-file-size-cell").forEach((node) => node.remove());
+    // 图库卡片里的选择框挂在卡片插槽上，不能被当成行选择框清掉。
+    row.querySelectorAll(".gzp-checkbox").forEach((node) => {
+      if (!node.closest(`.${CARD_SELECT_CLASS}`)) node.remove();
+    });
+    selectedItems.delete(row);
+    return;
+  }
+
   if (row.querySelector(".gzp-cb-wrapper")) {
     row.classList.add("gzp-row-initialized", "gzp-row");
     if (selectedItems.has(row)) row.classList.add("gzp-row--selected");
+    syncCardCheckbox(row, selectedItems.has(row));
     return;
   }
 
@@ -667,7 +720,75 @@ function attachAllRows(): void {
       return;
     }
     rows.forEach(attachRowBehavior);
+    attachCardCheckboxes();
   }, 30);
+}
+
+/**
+ * 图片平铺会把目录行替换成图库卡片，原行虽然还在 DOM 里但被隐藏。
+ * 这里把选择框放进卡片的 start 插槽（图片左下角），选择状态仍然记录在原始行上，
+ * 因此打包下载、全选、清空等既有逻辑无需改动。
+ */
+function attachCardCheckboxes(): void {
+  const cards = document.querySelectorAll<HTMLElement>(
+    ".gh-image-layout-card[data-gh-image-layout-path]"
+  );
+  if (cards.length === 0) return;
+
+  // 统一用 pathname 作为键：卡片存的是 URL.pathname（已编码），
+  // 而行的 href 可能是未编码的原始属性值，直接比较字符串会因空格/中文名而不相等。
+  const rowByPath = new Map<string, HTMLElement>();
+  for (const row of getFileRows()) {
+    // 图库行本身也包含卡片链接，会把卡片的路径错配到图库行上，必须跳过。
+    if (isImageLayoutRow(row)) continue;
+    const path = toPathname(getPathFromRow(row));
+    if (path) rowByPath.set(path, row);
+  }
+
+  cards.forEach((card) => {
+    const path = card.dataset.ghImageLayoutPath ?? "";
+    const row = path ? rowByPath.get(path) : undefined;
+    const slot = card.querySelector<HTMLElement>(
+      '.gh-image-layout-card-slot[data-gh-image-layout-slot="start"]'
+    );
+    if (!row || !slot) return;
+
+    let wrapper = slot.querySelector<HTMLElement>(`.${CARD_SELECT_CLASS}`);
+    if (!wrapper) {
+      wrapper = document.createElement("div");
+      wrapper.className = CARD_SELECT_CLASS;
+
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.className = "gzp-checkbox";
+      cb.setAttribute("aria-label", t("checkbox.select_for_download"));
+      cb.style.width = "16px";
+      cb.style.height = "16px";
+      cb.style.margin = "0";
+      cb.style.cursor = "pointer";
+
+      cb.addEventListener("change", () => {
+        if (cb.checked) {
+          selectedItems.set(row, getPathFromRow(row));
+          row.classList.add("gzp-row--selected");
+        } else {
+          selectedItems.delete(row);
+          row.classList.remove("gzp-row--selected");
+        }
+        const rowCb = row.querySelector<HTMLInputElement>(".gzp-checkbox");
+        if (rowCb) rowCb.checked = cb.checked;
+        updateDownloadButton();
+      });
+      cb.addEventListener("click", (event) => event.stopPropagation());
+      wrapper.addEventListener("click", (event) => event.stopPropagation());
+
+      wrapper.appendChild(cb);
+      slot.appendChild(wrapper);
+    }
+
+    const cb = wrapper.querySelector<HTMLInputElement>(".gzp-checkbox");
+    if (cb) cb.checked = selectedItems.has(row);
+  });
 }
 
 function resolveDownloadTheme(): "dark" | "light" {
@@ -1200,6 +1321,9 @@ function interceptLinkClicks(event: Event): void {
 
   if (!link) return;
 
+  // 卡片插槽里的链接是操作按钮（如云下载），点击不应清空已勾选的文件。
+  if (link.closest(".gh-image-layout-card-slot")) return;
+
   const href = link.getAttribute("href");
   if (!href) return;
 
@@ -1435,6 +1559,7 @@ function teardown(): void {
 
   document.getElementById(STYLE_ID)?.remove();
   document.querySelectorAll(".gzp-cb-wrapper").forEach((el) => el.parentNode?.removeChild(el));
+  document.querySelectorAll(`.${CARD_SELECT_CLASS}`).forEach((el) => el.parentNode?.removeChild(el));
   document.querySelectorAll(".gzp-checkbox").forEach((el) => el.parentNode?.removeChild(el));
   document.querySelectorAll(".gzp-file-size-cell").forEach((el) => el.parentNode?.removeChild(el));
   document.querySelectorAll(".gzp-row-initialized").forEach((row) => {
