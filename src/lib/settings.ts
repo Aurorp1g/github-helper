@@ -29,6 +29,14 @@ export interface Settings {
   gitzip_notify_sound: boolean;
   gitzip_notify_open: boolean;
   gitzip_github_token: string;
+  enable_back_to_top: boolean;
+  back_to_top_position: string;
+  back_to_top_threshold: number;
+  enable_time_format: boolean;
+  time_format_pattern: string;
+  enable_image_layout: boolean;
+  image_layout_mode: string;
+  enable_image_preview: boolean;
 }
 
 export const SETTING_KEYS = [
@@ -58,6 +66,14 @@ export const SETTING_KEYS = [
   "gitzip_notify_sound",
   "gitzip_notify_open",
   "gitzip_github_token",
+  "enable_back_to_top",
+  "back_to_top_position",
+  "back_to_top_threshold",
+  "enable_time_format",
+  "time_format_pattern",
+  "enable_image_layout",
+  "image_layout_mode",
+  "enable_image_preview",
 ] as const;
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -87,6 +103,14 @@ export const DEFAULT_SETTINGS: Settings = {
   gitzip_notify_sound: true,
   gitzip_notify_open: false,
   gitzip_github_token: "",
+  enable_back_to_top: true,
+  back_to_top_position: "right",
+  back_to_top_threshold: 300,
+  enable_time_format: true,
+  time_format_pattern: "YY-MM-DD HH:mm",
+  enable_image_layout: true,
+  image_layout_mode: "list",
+  enable_image_preview: true,
 };
 
 export async function loadSettings(): Promise<Settings> {
@@ -166,6 +190,38 @@ export async function loadSettings(): Promise<Settings> {
       DEFAULT_SETTINGS.gitzip_notify_open
     ),
     gitzip_github_token: pickString(stored.gitzip_github_token),
+    enable_back_to_top: pickBoolean(
+      stored.enable_back_to_top,
+      DEFAULT_SETTINGS.enable_back_to_top
+    ),
+    back_to_top_position: pickStringWithFallback(
+      stored.back_to_top_position,
+      DEFAULT_SETTINGS.back_to_top_position
+    ),
+    back_to_top_threshold: pickNumber(
+      stored.back_to_top_threshold,
+      DEFAULT_SETTINGS.back_to_top_threshold
+    ),
+    enable_time_format: pickBoolean(
+      stored.enable_time_format,
+      DEFAULT_SETTINGS.enable_time_format
+    ),
+    time_format_pattern: pickStringWithFallback(
+      stored.time_format_pattern,
+      DEFAULT_SETTINGS.time_format_pattern
+    ),
+    enable_image_layout: pickBoolean(
+      stored.enable_image_layout,
+      DEFAULT_SETTINGS.enable_image_layout
+    ),
+    image_layout_mode: pickStringWithFallback(
+      stored.image_layout_mode,
+      DEFAULT_SETTINGS.image_layout_mode
+    ),
+    enable_image_preview: pickBoolean(
+      stored.enable_image_preview,
+      DEFAULT_SETTINGS.enable_image_preview
+    ),
   };
 }
 
@@ -185,6 +241,13 @@ function pickIndex(value: unknown): number {
     return value;
   }
   return DEFAULT_SETTINGS.raw_source_index;
+}
+
+function pickNumber(value: unknown, fallback: number): number {
+  if (typeof value === "number" && Number.isFinite(value) && value >= 0) {
+    return value;
+  }
+  return fallback;
 }
 
 function pickString(value: unknown): string {

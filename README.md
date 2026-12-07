@@ -8,7 +8,7 @@
   <img src="icons/icon128.png" width="128" height="128" alt="GitHub Helper Logo" />
 </p>
 
-> 一个扩展，同时解决 GitHub 的「颜值」「语言」「下载」与「扩展」四件事。囊括：深色主题美化 + 全站界面中文化 + 高速下载加速 + GitZip 选中文件打包 + 第三方扩展屏蔽
+> 一个扩展，同时解决 GitHub 的「颜值」「语言」「阅读」「下载」与「扩展」五件事。囊括：深色主题美化 + 全站界面中文化 + README 大纲与图片预览 + 高速下载加速 + GitZip 选中文件打包 + 第三方扩展屏蔽
 
 ## 功能特性
 
@@ -22,6 +22,10 @@
 | **实时更新** | MutationObserver 监听 DOM 变化，动态加载的内容即时翻译 |
 | **精确识别** | 多页面类型智能检测，覆盖 Issue、PR、Code、Gist、Status 等全场景 |
 | **README 大纲** | 在 README / Markdown 文档页右下角生成悬浮目录，滚动高亮当前章节，点击即可跳转 |
+| **返回顶部** | 滚动超过阈值后视口角落出现悬浮按钮，点击平滑回到顶部，自动避让 README 大纲与 GitZip 按钮 |
+| **时间格式化** | 把「3 天前」等相对时间直接显示为绝对时间，格式可自定义，悬浮查看完整时间 |
+| **图片文件布局** | 仓库图片目录支持平铺 / 全宽 / 列表三种视图，工具条一键切换并记忆上次选择 |
+| **图片预览** | 单击 README、Issue、PR 中的图片打开全屏预览，支持缩放、拖拽、翻页、下载 |
 | **高速下载** | 为 Raw、Git Clone/SSH、Release、Download ZIP 添加公益加速节点，单文件列表悬停即可一键下载 |
 | **加速源可选** | 内置数十个公益加速源，支持随机负载均衡，也可自定义填入私有加速地址 |
 | **GitZip 打包下载** | 在文件列表勾选文件或文件夹，右下角悬浮胶囊一键打包为 ZIP，支持文件夹递归、命名模板、进度面板与 Token 提速 |
@@ -29,7 +33,7 @@
 | **可自定义** | 弹出窗口按「界面增强 / 高速下载 / 打包下载 / 加速源 / 扩展管理」五组呈现全部开关，切换即时生效 |
 | **优雅注入** | 无侵入式注入，不修改页面结构，保持原生交互与响应式布局 |
 
-## 六大核心能力
+## 核心能力
 
 ### 1. 界面美化
 
@@ -158,6 +162,50 @@
 - 只恢复「由本扩展禁用」的扩展（记录在 `github_blocked_runtime`），不会误开启用户手动禁用的扩展
 - Chrome 未提供按站点禁用扩展的公开 API，因此屏蔽为全局禁用，靠「仅在 GitHub 页面生效」把影响范围压到最小
 
+### 7. 界面增强工具
+
+四个轻量的阅读辅助功能，与主题、图标、中文化共用同一套开关与设置层，均仅在 `github.com` 生效：
+
+#### 返回顶部
+
+- 页面滚动超过阈值（默认 300px）后，在视口角落出现悬浮按钮，点击平滑回到顶部
+- 位置可选右下角 / 左下角，触发距离可在弹窗中调整
+- 用 `ResizeObserver` 监听 README 大纲面板与 GitZip 胶囊的尺寸变化，动态计算 `bottom` 避免遮挡；GitZip 进度面板展开时按钮自动隐藏
+- 关闭开关即移除按钮、样式与全部监听，不影响页面滚动位置
+
+#### 时间格式化
+
+- 把页面上的 `<relative-time>`（「3 天前」）**直接改写**为固定格式的绝对时间，默认 `YY-MM-DD HH:mm`
+- 支持 `YYYY / YY / MM / DD / HH / mm / ss` 任意组合，悬浮显示完整时间（`YYYY-MM-DD HH:mm:ss`）
+- 兼容 Shadow DOM：直接改写 `shadowRoot` 文本；GitHub 内部重渲染把文本退回相对时间后，由 `MutationObserver` 立即补写
+- 跳过 `duration` / `elapsed` 等非日期语义的 `<relative-time>`，关闭开关时还原原始文本与属性
+
+<p align="center">
+  <img src="screenshots/time.png" style="width:75%; height:auto;" alt="GitHub Helper Time" />
+</p>
+
+#### 图片文件布局
+
+- 仓库文件列表出现图片时，在工具条「More options」左侧注入「平铺 / 全宽」两个切换按钮
+- 平铺视图按卡片网格展示缩略图，全宽视图单列大图，列表视图保留 GitHub 原生表格
+- 非图片文件仍显示原有图标与文件名，混合目录也能正常浏览
+- 点击按钮切换的布局会写回设置，下次进入图片目录沿用上次选择
+
+<p align="center">
+  <img src="screenshots/preview-layout.png" style="width:75%; height:auto;" alt="GitHub Helper Layout" />
+</p>
+
+#### 图片预览
+
+- 单击 README / Issue / PR / 评论正文中的图片打开全屏预览，双击仍按原有链接跳转
+- 支持滚轮缩放（0.3x–8x）、拖拽平移、双击复位、左右方向键切换同页图片、Esc 关闭、一键下载
+- 预览层由 `body` 下的遮罩与工具条组成，打开时锁定页面滚动，关闭后恢复原状
+- 仅绑定 `.markdown-body` / `.comment-body` 等正文图片，不会影响头像、徽章等页面元素
+
+<p align="center">
+  <img src="screenshots/gitzip.png" style="width:75%; height:auto;" alt="GitHub Helper GitZip" />
+</p>
+
 ## 安装使用
 
 ### 前置要求
@@ -249,6 +297,17 @@ pnpm typecheck
 │   │       └── status.css       # githubstatus.com
 │   ├── toc/                     # README 大纲
 │   │   └── index.ts             # 悬浮目录的挂载、渲染与滚动高亮
+│   ├── back-to-top/             # 返回顶部
+│   │   ├── index.ts             # 悬浮按钮、滚动阈值与悬浮元素避让
+│   │   └── style.css            # 按钮样式（?raw 内联注入）
+│   ├── time-format/             # 时间格式化
+│   │   └── index.ts             # relative-time 改写、缓存与还原
+│   ├── image-file-layout/       # 图片文件布局
+│   │   ├── index.ts             # 视图切换、图库构建与工具条按钮
+│   │   └── style.css            # 切换按钮与图库样式
+│   ├── image-preview/           # 图片预览
+│   │   ├── index.ts             # 全屏预览、缩放拖拽与键盘操作
+│   │   └── style.css            # 遮罩、工具条与缩放样式
 │   ├── file-icons/              # 文件图标
 │   │   └── index.ts             # 图标匹配、替换与明暗主题切换
 │   ├── readme-translate/        # README 翻译
@@ -303,6 +362,44 @@ pnpm typecheck
 - `refresh()` - 定位 README、收集标题并渲染目录
 - `updateActive()` - 按滚动位置高亮当前章节
 - `mount()` / `unmount()` - Shadow DOM 面板的挂载与销毁
+
+### src/back-to-top/index.ts - 返回顶部
+
+- `applyBackToTop(options)` - 按位置与阈值创建悬浮按钮，注册滚动监听与尺寸观察
+- `removeBackToTop()` - 移除按钮、样式与全部监听，断开 `ResizeObserver`
+- `update()` / `updateDock()` - 按 `scrollY` 控制显隐，并在左右两种停靠方式下计算坐标
+- `computeRightBottom()` - 依次累加 README 大纲面板与 GitZip 胶囊的高度，得出按钮的 `bottom`
+- `isPanelOpen()` - GitZip 进度面板展开时返回 `true`，按钮进入 `is-suppressed` 隐藏态
+
+### src/time-format/index.ts - 时间格式化
+
+- `applyTimeFormat({ pattern })` - 记录格式并改写全页 `relative-time`，注册页面切换与 DOM 监听
+- `removeTimeFormat()` - 断开监听并还原文本、`title`、`format`、`prefix` 属性
+- `formatElement()` - 校验 `datetime` / `format`，写入绝对时间与完整时间 `title`
+- `formatAll()` - 遍历当前页面全部 `<relative-time>`，逐项修正
+- `formatTime()` - 按 `YYYY / YY / MM / DD / HH / mm / ss` 模板格式化，带 LRU 式缓存
+- `writeText()` / `readText()` - 直接读写 `shadowRoot`，兼容 GitHub 的 Shadow DOM 组件
+
+### src/image-file-layout/index.ts - 图片文件布局
+
+- `applyImageLayout({ mode })` - 启动布局增强并立即同步一次视图
+- `removeImageLayout()` - 断开观察、移除按钮与图库、还原被隐藏的原生表格
+- `syncView()` / `scheduleSync()` - 检测图片单元格，注入样式与按钮并应用当前模式
+- `addButtons()` - 在「More options」左侧插入平铺 / 全宽切换按钮
+- `buildGallery()` - 按文件单元格生成图片卡片或文件卡片，复用文件图标
+- `hideTable()` / `restoreTable()` / `exitGallery()` - 原生表格的隐藏与还原
+- `switchMode()` - 切换视图并写回 `image_layout_mode` 设置
+
+### src/image-preview/index.ts - 图片预览
+
+- `applyImagePreview()` - 绑定正文图片、注册键盘与页面切换监听
+- `removeImagePreview()` - 关闭预览、解绑图片、移除遮罩与样式
+- `bindImages()` / `unbindImages()` - 为正文图片挂载 / 移除单击事件
+- `handleImageClick()` - 260ms 延迟区分单击（预览）与双击（原链接跳转）
+- `ensureDOM()` - 懒创建遮罩、舞台、工具条与前后切换按钮
+- `showImage()` / `applyTransform()` - 切换图片与缩放下限 / 平移量的应用
+- `handleWheel()` / `handleDragStart()` / `handleKeyDown()` - 缩放、拖拽与键盘操作
+- `downloadImage()` - 通过 `chrome.downloads` 保存当前图片
 
 ### src/file-icons/index.ts - 文件图标
 
@@ -378,12 +475,15 @@ pnpm typecheck
 ### src/content/index.ts - 内容脚本入口
 
 - `bootstrap()` - 读取设置并装配各功能模块
+- `applyUiEnhancements(settings)` - 按开关统一装配返回顶部 / 时间格式化 / 图片布局 / 图片预览
+- `UI_ENHANCE_KEYS` - 界面增强相关设置键集合，任一变更即整体重算
 - `watchSettings()` - 监听 `chrome.storage` 变更，实现开关即时生效
 
 ### src/popup/popup.ts - 设置面板
 
 - `init()` - 加载并回显当前设置
 - `TOGGLE_BINDINGS` / `INPUT_BINDINGS` - 声明式绑定表，新增设置只需加一行
+- `NUMBER_INPUT_BINDINGS` / `bindNumberInput()` - 数字输入框绑定，带范围校验与总开关联动禁用
 - `populateRawSources()` - 按当前自定义源重建加速源下拉列表
 - `renderExtensions()` - 拉取 GitHub 相关扩展并渲染屏蔽列表
 - `toggleBlockedExtension()` - 勾选 / 取消屏蔽并写入设置
@@ -405,6 +505,14 @@ pnpm typecheck
 | `enable_file_icons` | boolean | 文件图标 |
 | `enable_translation` | boolean | 界面中文化 |
 | `enable_readme_toc` | boolean | README 大纲 |
+| `enable_back_to_top` | boolean | 返回顶部 |
+| `back_to_top_position` | string | 返回顶部按钮停靠位置（`right` / `left`） |
+| `back_to_top_threshold` | number | 返回顶部按钮的触发滚动距离（px） |
+| `enable_time_format` | boolean | 时间格式化 |
+| `time_format_pattern` | string | 时间格式模板，如 `YY-MM-DD HH:mm` |
+| `enable_image_layout` | boolean | 图片文件布局 |
+| `image_layout_mode` | string | 图片布局模式（`list` / `tiled` / `fullw`） |
+| `enable_image_preview` | boolean | 图片预览 |
 | `enable_raw_accel` | boolean | Raw 加速 |
 | `enable_quick_download` | boolean | 单文件快捷下载 |
 | `enable_git_clone` | boolean | Git Clone 加速 |
@@ -503,7 +611,7 @@ pnpm userstyle -- theme.user.css --config theme.config.json --out-dir styles/
 4. **权限说明** - 申请 `storage`（设置持久化）、`management`（读取与屏蔽其他扩展）、`tabs`（读取当前标签页 URL）、`downloads`（单文件快捷下载与 ZIP 保存）、`contextMenus`（打包下载右键菜单）、`notifications`（下载完成通知）六项权限，并声明 `api.github.com` / `raw.githubusercontent.com` 主机权限，供 GitZip 按需拉取文件内容
 5. **兼容性** - 仅支持 Manifest V3 (Chromium 88+)
 6. **第三方来源** - 高速下载模块移植自 [XIU2/UserScript](https://github.com/XIU2/UserScript) 的 GithubEnhanced-High-Speed-Download，遵循 GPL-3.0；GitZip 打包下载模块迁移自 [GitZipPro](https://github.com/fthux/GitZipPro)，相关文件头部均已保留来源声明；公益加速源可用性由各提供方决定，失效节点会持续调整
-7. **作用域限制** - 高速下载与 GitZip 打包下载仅在 `github.com` 生效，Gist / Status / Skills / Education 等子域只启用主题、翻译与大纲
+7. **作用域限制** - 高速下载、GitZip 打包下载、返回顶部、时间格式化、图片文件布局、图片预览均仅在 `github.com` 生效；Gist / Status / Skills / Education 等子域只启用主题、翻译与大纲
 8. **扩展屏蔽的局限** - Chrome 未提供按站点禁用扩展的公开 API，屏蔽为全局禁用，仅在当前标签页属于 `github.com` / `githubstatus.com` / `github.io` 时生效，切换到其他站点后自动恢复；已被注入的脚本需刷新页面才会完全移除
 
 ## 开源协议

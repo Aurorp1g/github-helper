@@ -15,6 +15,10 @@ type StringSettingKey = {
   [K in keyof Settings]: Settings[K] extends string ? K : never;
 }[keyof Settings];
 
+type NumberSettingKey = {
+  [K in keyof Settings]: Settings[K] extends number ? K : never;
+}[keyof Settings];
+
 const TOGGLE_BINDINGS: ReadonlyArray<readonly [string, BooleanSettingKey]> = [
   ["toggle-extension", "enable_extension"],
   ["toggle-theme", "enable_theme"],
@@ -33,6 +37,10 @@ const TOGGLE_BINDINGS: ReadonlyArray<readonly [string, BooleanSettingKey]> = [
   ["toggle-gitzip-notify-show", "gitzip_notify_show"],
   ["toggle-gitzip-notify-sound", "gitzip_notify_sound"],
   ["toggle-gitzip-notify-open", "gitzip_notify_open"],
+  ["toggle-back-to-top", "enable_back_to_top"],
+  ["toggle-time-format", "enable_time_format"],
+  ["toggle-image-layout", "enable_image_layout"],
+  ["toggle-image-preview", "enable_image_preview"],
 ];
 
 const INPUT_BINDINGS: ReadonlyArray<readonly [string, StringSettingKey]> = [
@@ -41,10 +49,17 @@ const INPUT_BINDINGS: ReadonlyArray<readonly [string, StringSettingKey]> = [
   ["custom-download-url", "custom_download_url"],
   ["gitzip-naming-custom", "gitzip_naming_custom"],
   ["gitzip-github-token", "gitzip_github_token"],
+  ["time-format-pattern", "time_format_pattern"],
 ];
 
 const SELECT_BINDINGS: ReadonlyArray<readonly [string, StringSettingKey]> = [
   ["gitzip-naming-preset", "gitzip_naming_preset"],
+  ["back-to-top-position", "back_to_top_position"],
+  ["image-layout-mode", "image_layout_mode"],
+];
+
+const NUMBER_INPUT_BINDINGS: ReadonlyArray<readonly [string, NumberSettingKey]> = [
+  ["back-to-top-threshold", "back_to_top_threshold"],
 ];
 
 const rawSourceSelect = byId<HTMLSelectElement>("raw-source");
@@ -87,6 +102,19 @@ function bindSelect(id: string, key: StringSettingKey): void {
   const element = byId<HTMLSelectElement>(id);
   element.addEventListener("change", () => {
     void saveSetting(key, element.value).catch(reportError);
+  });
+}
+
+function bindNumberInput(id: string, key: NumberSettingKey): void {
+  const element = byId<HTMLInputElement>(id);
+  element.addEventListener("change", () => {
+    const value = Number.parseInt(element.value, 10);
+    if (Number.isNaN(value) || value < 0) {
+      if (currentSettings) element.value = String(currentSettings[key]);
+      return;
+    }
+    if (currentSettings) currentSettings[key] = value;
+    void saveSetting(key, value).catch(reportError);
   });
 }
 
@@ -141,6 +169,9 @@ function updateMasterState(enabled: boolean): void {
   }
   for (const [id] of SELECT_BINDINGS) {
     byId<HTMLSelectElement>(id).disabled = !enabled;
+  }
+  for (const [id] of NUMBER_INPUT_BINDINGS) {
+    byId<HTMLInputElement>(id).disabled = !enabled;
   }
   rawSourceSelect.disabled = !enabled;
 
@@ -276,6 +307,9 @@ async function init(): Promise<void> {
     for (const [id, key] of SELECT_BINDINGS) {
       byId<HTMLSelectElement>(id).value = settings[key];
     }
+    for (const [id, key] of NUMBER_INPUT_BINDINGS) {
+      byId<HTMLInputElement>(id).value = String(settings[key]);
+    }
 
     updateMasterState(settings.enable_extension);
     populateRawSources();
@@ -299,6 +333,7 @@ versionBadge.textContent = `v${chrome.runtime.getManifest().version}`;
 for (const [id, key] of TOGGLE_BINDINGS) bindToggle(id, key);
 for (const [id, key] of INPUT_BINDINGS) bindInput(id, key);
 for (const [id, key] of SELECT_BINDINGS) bindSelect(id, key);
+for (const [id, key] of NUMBER_INPUT_BINDINGS) bindNumberInput(id, key);
 
 masterToggle.addEventListener("change", () => {
   updateMasterState(masterToggle.checked);

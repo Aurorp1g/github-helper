@@ -1,0 +1,111 @@
+.gh-image-layout-buttons {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+}
+
+.gh-image-layout-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--fgColor-muted, #656d76);
+  cursor: pointer;
+  transition: background-color 0.1s ease, color 0.1s ease, border-color 0.1s ease;
+}
+
+.gh-image-layout-button:hover {
+  background: var(--control-transparent-bgColor-hover, rgba(175, 184, 193, 0.2));
+  color: var(--fgColor-default, #1f2328);
+}
+
+.gh-image-layout-button.is-active {
+  border-color: var(--borderColor-accent-emphasis, #0969da);
+  background: var(--bgColor-accent-muted, rgba(9, 105, 218, 0.1));
+  color: var(--fgColor-accent, #0969da);
+}
+
+.gh-image-layout-gallery {
+  display: grid;
+  gap: 12px;
+  padding: 16px 0;
+}
+
+.gh-image-layout-gallery[data-mode="tiled"] {
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+}
+
+.gh-image-layout-gallery[data-mode="fullw"] {
+  grid-template-columns: 1fr;
+}
+
+.gh-image-layout-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border: 1px solid var(--borderColor-default, #d1d9e0);
+  border-radius: 8px;
+  background: var(--bgColor-default, #ffffff);
+  overflow: hidden;
+}
+
+.gh-image-layout-card:hover {
+  border-color: var(--borderColor-accent-emphasis, #0969da);
+}
+
+.gh-image-layout-card a {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+}
+
+.gh-image-layout-card img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 6px;
+  background: var(--bgColor-muted, #f6f8fa);
+  object-fit: contain;
+}
+
+.gh-image-layout-gallery[data-mode="tiled"] .gh-image-layout-card img {
+  height: 140px;
+  object-fit: cover;
+}
+
+.gh-image-layout-card-name {
+  overflow: hidden;
+  font-size: 12px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gh-image-layout-card-other {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-radius: 6px;
+  background: var(--bgColor-muted, #f6f8fa);
+  color: var(--fgColor-muted, #656d76);
+}
+
+.gh-image-layout-card-other svg {
+  width: 20px;
+  height: 20px;
+  flex: none;
+}
+
+.gh-image-layout-card-other img {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border-radius: 0;
+}

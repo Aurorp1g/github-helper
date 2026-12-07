@@ -9,6 +9,10 @@ import {
   removeDownloadAcceleration,
 } from "../download";
 import { applyFileIcons } from "../file-icons";
+import { applyBackToTop, removeBackToTop } from "../back-to-top";
+import { applyTimeFormat, removeTimeFormat } from "../time-format";
+import { applyImageLayout, removeImageLayout } from "../image-file-layout";
+import { applyImagePreview, removeImagePreview } from "../image-preview";
 import { applyGitzip, removeGitzip } from "../gitzip";
 import { initI18n, setTranslationEnabled } from "../i18n/engine";
 import { isExtensionContextAlive, onExtensionContextInvalidated } from "../lib/messaging";
@@ -43,6 +47,17 @@ const GITZIP_KEYS: Array<keyof Settings> = [
   "gitzip_notify_sound",
   "gitzip_notify_open",
   "gitzip_github_token",
+];
+
+const UI_ENHANCE_KEYS: Array<keyof Settings> = [
+  "enable_back_to_top",
+  "back_to_top_position",
+  "back_to_top_threshold",
+  "enable_time_format",
+  "time_format_pattern",
+  "enable_image_layout",
+  "image_layout_mode",
+  "enable_image_preview",
 ];
 
 void bootstrap();
@@ -110,6 +125,37 @@ function applySettings(settings: Settings): void {
   } else {
     removeDownloadAcceleration();
   }
+
+  applyUiEnhancements(settings);
+}
+
+function applyUiEnhancements(settings: Settings): void {
+  if (settings.enable_back_to_top) {
+    applyBackToTop({
+      position: settings.back_to_top_position,
+      threshold: settings.back_to_top_threshold,
+    });
+  } else {
+    removeBackToTop();
+  }
+
+  if (settings.enable_time_format) {
+    applyTimeFormat({ pattern: settings.time_format_pattern });
+  } else {
+    removeTimeFormat();
+  }
+
+  if (settings.enable_image_layout) {
+    applyImageLayout({ mode: settings.image_layout_mode });
+  } else {
+    removeImageLayout();
+  }
+
+  if (settings.enable_image_preview) {
+    applyImagePreview();
+  } else {
+    removeImagePreview();
+  }
 }
 
 function disableAllFeatures(): void {
@@ -120,6 +166,10 @@ function disableAllFeatures(): void {
   removeDirCollapse();
   removeGitzip();
   removeDownloadAcceleration();
+  removeBackToTop();
+  removeTimeFormat();
+  removeImageLayout();
+  removeImagePreview();
 }
 
 function syncTranslation(enabled: boolean): void {
@@ -199,6 +249,16 @@ function watchSettings(): void {
         })
         .catch(error => {
           console.error("[GitHub Helper] 应用高速下载设置失败", error);
+        });
+    }
+
+    if (UI_ENHANCE_KEYS.some(key => key in changes)) {
+      void loadSettings()
+        .then(next => {
+          if (next.enable_extension) applyUiEnhancements(next);
+        })
+        .catch(error => {
+          console.error("[GitHub Helper] 应用界面增强设置失败", error);
         });
     }
   });

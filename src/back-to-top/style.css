@@ -1,0 +1,58 @@
+#github-helper-back-to-top {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid #343434;
+  border-radius: 10px;
+  background: rgba(24, 24, 24, 0.92);
+  color: #ccc;
+  cursor: pointer;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 0.15s ease, transform 0.15s ease, border-color 0.15s ease,
+    background-color 0.15s ease;
+}
+
+#github-helper-back-to-top.visible {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+#github-helper-back-to-top.is-suppressed {
+  opacity: 0;
+  pointer-events: none;
+}
+
+#github-helper-back-to-top:hover {
+  border-color: #4f8cc9;
+  color: #fff;
+  transform: translateY(-1px);
+}
+
+#github-helper-back-to-top:focus-visible {
+  outline: 2px solid #4f8cc9;
+  outline-offset: 2px;
+}
+
+#github-helper-back-to-top svg {
+  width: 20px;
+  height: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #github-helper-back-to-top {
+    transition: none;
+  }
+}

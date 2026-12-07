@@ -28,7 +28,7 @@
     <section class="group">
       <div class="group-header">
         <h2>界面增强</h2>
-        <span>主题 · 图标 · 语言 · 阅读</span>
+        <span>主题 · 图标 · 语言 · 阅读 · 图片</span>
       </div>
       <div class="group-body">
         <label class="setting">
@@ -69,6 +69,85 @@
             <span class="setting-desc">在 README 页右下角生成可跳转的目录</span>
           </span>
           <input type="checkbox" id="toggle-readme-toc" class="switch" />
+        </label>
+
+        <label class="setting">
+          <span class="setting-info">
+            <span class="setting-name">返回顶部</span>
+            <span class="setting-desc">滚动后显示悬浮按钮，一键回到页面顶部</span>
+          </span>
+          <input type="checkbox" id="toggle-back-to-top" class="switch" />
+        </label>
+
+        <details class="custom-sources">
+          <summary>
+            <span>返回顶部设置</span>
+          </summary>
+          <div class="custom-body">
+            <label class="setting setting-select">
+              <span class="setting-info">
+                <span class="setting-name">按钮位置</span>
+                <span class="setting-desc">悬浮按钮停靠的屏幕角落</span>
+              </span>
+              <select id="back-to-top-position" class="select">
+                <option value="right">右下角</option>
+                <option value="left">左下角</option>
+              </select>
+            </label>
+            <label class="field">
+              <span class="field-name">触发滚动距离（px）</span>
+              <input type="number" id="back-to-top-threshold" class="text-input" min="0" step="50" />
+            </label>
+          </div>
+        </details>
+
+        <label class="setting">
+          <span class="setting-info">
+            <span class="setting-name">时间格式化</span>
+            <span class="setting-desc">将「3 天前」等相对时间显示为绝对时间</span>
+          </span>
+          <input type="checkbox" id="toggle-time-format" class="switch" />
+        </label>
+
+        <details class="custom-sources">
+          <summary>
+            <span>时间格式设置</span>
+          </summary>
+          <div class="custom-body">
+            <label class="field">
+              <span class="field-name">时间格式</span>
+              <input type="text" id="time-format-pattern" class="text-input" placeholder="YY-MM-DD HH:mm" />
+            </label>
+            <p class="field-hint">支持 YYYY / YY / MM / DD / HH / mm / ss，悬浮可查看完整时间</p>
+          </div>
+        </details>
+
+        <label class="setting">
+          <span class="setting-info">
+            <span class="setting-name">图片文件布局</span>
+            <span class="setting-desc">在文件列表中为图片提供平铺或全宽预览</span>
+          </span>
+          <input type="checkbox" id="toggle-image-layout" class="switch" />
+        </label>
+
+        <label class="setting setting-select">
+          <span class="setting-info">
+            <span class="setting-name">图片布局模式</span>
+            <span class="setting-desc">文件列表出现图片时的默认展示方式</span>
+          </span>
+          <select id="image-layout-mode" class="select">
+            <option value="list">列表视图</option>
+            <option value="tiled">平铺预览</option>
+            <option value="fullw">全宽预览</option>
+          </select>
+        </label>
+
+        <label class="setting">
+          <span class="setting-info">
+            <span class="setting-name">图片预览</span>
+            <span class="setting-desc">单击 README / Issue 中的图片打开全屏预览</span>
+          </span>
+          <input type="checkbox" id="toggle-image-preview" class="switch" />
         </label>
       </div>
     </section>
