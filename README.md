@@ -1,6 +1,6 @@
 # GitHub Helper
 
-[![version](https://img.shields.io/badge/version-1.3.1-blue.svg)](https://github.com/Aurorp1g/github-helper)
+[![version](https://img.shields.io/badge/version-1.3.2-blue.svg)](https://github.com/Aurorp1g/github-helper)
 [![Manifest](https://img.shields.io/badge/Manifest-V3-green.svg)](https://developer.chrome.com/docs/extensions/mv3/intro/)
 [![license](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 
@@ -548,7 +548,7 @@ pnpm typecheck
 - **手动触发** → 在 Actions 页面填写版本号与构建 ref，效果相同
 
 ```bash
-git tag v1.3.1
+git tag v1.3.2
 git push origin master --tags
 ```
 
