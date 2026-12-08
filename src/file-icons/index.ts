@@ -47,6 +47,11 @@ const TREE_SCOPE_SELECTOR = [
   '[class*="react-tree-pane-contents"]',
   '[class*="react-tree-pane-overlay"]',
 ].join(", ");
+/** 仓库完整文件树侧边栏：用于沿祖先节点还原仓库相对路径。 */
+const TREE_SIDEBAR_SELECTOR = [
+  "#repos-file-tree-sidebar",
+  '[data-testid="repos-file-tree"]',
+].join(", ");
 const TREE_ROW_SELECTOR =
   'li[class*="PRIVATE_TreeView-item"], li[class*="prc-TreeView-TreeViewItem"]';
 const TREE_NAME_SELECTOR =
@@ -308,12 +313,16 @@ function scan(): void {
 }
 
 function scanTree(mode: IconMode): void {
+  const sidebarPaths = buildSidebarPaths();
+
   document.querySelectorAll<HTMLElement>(TREE_ROW_SELECTOR).forEach(row => {
     if (!row.closest(TREE_SCOPE_SELECTOR)) return;
 
-    const svg = row.querySelector<SVGElement>(TREE_ICON_SELECTOR);
+    const svg = findOwnElement<SVGElement>(row, TREE_ICON_SELECTOR);
 
     row.querySelectorAll<HTMLImageElement>(`img.${AURORA_ICON_CLASS}`).forEach(image => {
+      if (image.closest(TREE_ROW_SELECTOR) !== row) return;
+
       const source = (image as AuroraImage).auroraSource;
       if (source === svg) return;
 
@@ -328,16 +337,94 @@ function scanTree(mode: IconMode): void {
     if (!name) return;
 
     const folder = FOLDER_CLASSES.some(className => svg.classList.contains(className));
-    applyIcon(svg, { name, folder, expanded: folder && isTreeExpanded(row, svg) }, mode);
+    applyIcon(
+      svg,
+      {
+        name,
+        folder,
+        expanded: folder && isTreeExpanded(row, svg),
+        path: readTreePath(row, sidebarPaths) ?? undefined,
+      },
+      mode
+    );
   });
 }
 
+/**
+ * 侧边栏文件树的行通常没有可解析的链接（目录靠按钮展开），
+ * 因此优先用行自身链接，取不到时用按层级还原出的仓库相对路径
+ * （如 `.github` 子树里的 `workflows` 应为 `.github/workflows`）。
+ */
+function readTreePath(
+  row: HTMLElement,
+  sidebarPaths: Map<HTMLElement, string> | null
+): string | null {
+  const anchor = findOwnElement<HTMLAnchorElement>(row, "a[href]");
+  const anchorPath = anchor ? readAnchorPath(anchor) : null;
+  if (anchorPath) return anchorPath;
+
+  return sidebarPaths?.get(row) ?? null;
+}
+
+/**
+ * 按文档顺序与层级（aria-level）还原侧边栏各行的仓库相对路径。
+ * 同时兼容扁平列表（同级并列 + 缩进层级）与嵌套列表（子项在父项 li 内）两种结构。
+ */
+function buildSidebarPaths(): Map<HTMLElement, string> | null {
+  const sidebar = document.querySelector<HTMLElement>(TREE_SIDEBAR_SELECTOR);
+  if (!sidebar) return null;
+
+  const paths = new Map<HTMLElement, string>();
+  const stack: string[] = [];
+
+  for (const row of sidebar.querySelectorAll<HTMLElement>(TREE_ROW_SELECTOR)) {
+    const name = readTreeSegmentName(row);
+    if (!name) continue;
+
+    const level = readTreeLevel(row);
+    stack.length = Math.max(0, level - 1);
+    stack[level - 1] = name;
+    paths.set(row, stack.join("/"));
+  }
+
+  return paths;
+}
+
+function readTreeLevel(row: HTMLElement): number {
+  const parsed = Number.parseInt(row.getAttribute("aria-level") ?? "", 10);
+  if (Number.isFinite(parsed) && parsed > 0) return parsed;
+
+  let depth = 1;
+  let parent = row.parentElement;
+  while (parent) {
+    if (parent.matches(TREE_ROW_SELECTOR)) depth += 1;
+    parent = parent.parentElement;
+  }
+  return depth;
+}
+
+/** 只取属于该行自身的后代元素，避免嵌套结构下误取子行内容。 */
+function findOwnElement<T extends Element>(row: HTMLElement, selector: string): T | null {
+  for (const element of row.querySelectorAll<T>(selector)) {
+    if (element.closest(TREE_ROW_SELECTOR) === row) return element;
+  }
+
+  return null;
+}
+
+function readTreeSegmentName(row: HTMLElement): string {
+  const text = findOwnElement<HTMLElement>(row, TREE_NAME_SELECTOR);
+  const raw = (text?.textContent ?? "").trim();
+  if (raw) return raw.replace(/\/+$/, "");
+  return "";
+}
+
 function readTreeName(row: HTMLElement): string {
-  const text = row.querySelector<HTMLElement>(TREE_NAME_SELECTOR);
+  const text = findOwnElement<HTMLElement>(row, TREE_NAME_SELECTOR);
   const raw = text?.textContent?.trim();
   if (raw) return raw.replace(/\/+$/, "").split("/").pop() ?? "";
 
-  const anchor = row.querySelector<HTMLAnchorElement>("a[href]");
+  const anchor = findOwnElement<HTMLAnchorElement>(row, "a[href]");
   const title = (anchor?.getAttribute("title") ?? anchor?.textContent ?? "").trim();
   return title.replace(/\/+$/, "").split("/").pop() ?? "";
 }
@@ -443,7 +530,7 @@ function applyIcon(
   mode: IconMode,
   withGutter = false
 ): void {
-  const url = iconUrlFor(target.name, target.folder, target.expanded, mode);
+  const url = iconUrlFor(target.name, target.folder, target.expanded, mode, target.path);
   if (!url) return;
 
   const gutter = withGutter ? createGutter(target.folder) : null;
@@ -544,7 +631,7 @@ function refreshImage(image: HTMLImageElement, mode: IconMode): void {
 
   const folder = image.dataset.ghAuroraFolder === "1";
   const expanded = image.dataset.ghAuroraExpanded === "1";
-  const url = iconUrlFor(name, folder, expanded, mode);
+  const url = iconUrlFor(name, folder, expanded, mode, image.dataset.ghAuroraPath);
 
   if (url && image.getAttribute("src") !== url) {
     image.setAttribute("src", url);
@@ -579,14 +666,15 @@ function iconUrlFor(
   name: string,
   folder: boolean,
   expanded: boolean,
-  mode: IconMode
+  mode: IconMode,
+  path?: string
 ): string | null {
   const resolver = mode === "light" ? lightResolver : darkResolver;
   if (!resolver) return null;
 
   const iconName = folder
-    ? resolveFolderIcon(resolver, name, expanded)
-    : resolveFileIcon(resolver, name);
+    ? resolveFolderIcon(resolver, name, expanded, path)
+    : resolveFileIcon(resolver, name, path);
   const fallback = folder
     ? expanded
       ? resolver.folderExpandedDefault
@@ -598,7 +686,17 @@ function iconUrlFor(
   return safeRuntimeGetURL(`${ICON_DIR}/${fileName}`);
 }
 
-function resolveFileIcon(resolver: IconResolver, name: string): string {
+function resolveFileIcon(resolver: IconResolver, name: string, path?: string): string {
+  /**
+   * 主题里部分文件图标以「路径」为键（如 `.config/graphqlrc`、`src/index.ts`），
+   * 仅用文件名无法命中。因此优先按完整路径查，再回退到文件名与扩展名。
+   */
+  if (path) {
+    const pathHit =
+      resolver.fileNames.get(path) ?? resolver.fileNamesLower.get(path.toLowerCase());
+    if (pathHit) return pathHit;
+  }
+
   const exact = resolver.fileNames.get(name);
   if (exact) return exact;
 
@@ -615,10 +713,23 @@ function resolveFileIcon(resolver: IconResolver, name: string): string {
   return resolver.fileDefault;
 }
 
-function resolveFolderIcon(resolver: IconResolver, name: string, expanded: boolean): string {
+function resolveFolderIcon(
+  resolver: IconResolver,
+  name: string,
+  expanded: boolean,
+  path?: string
+): string {
   const map = expanded ? resolver.folderNamesExpanded : resolver.folderNames;
-  const hit = map.get(name.toLowerCase());
-  if (hit) return hit;
+
+  /**
+   * 主题里部分文件夹图标以「路径」为键（如 `.github/workflows`、`src/components`），
+   * 仅用目录名 `workflows` 无法命中。因此优先按完整路径查，再回退到目录名。
+   */
+  for (const candidate of [path, name]) {
+    if (!candidate) continue;
+    const hit = map.get(candidate.toLowerCase());
+    if (hit) return hit;
+  }
 
   return expanded ? resolver.folderExpandedDefault : resolver.folderDefault;
 }
@@ -639,7 +750,7 @@ function buildResolver(source: ThemeFile, useLight: boolean): IconResolver {
     ...(source.fileNames ?? {}),
     ...(override.fileNames ?? {}),
   })) {
-    if (!key || key.includes("/")) continue;
+    if (!key) continue;
     fileNames.set(key, value);
     if (!fileNamesLower.has(key.toLowerCase())) {
       fileNamesLower.set(key.toLowerCase(), value);
@@ -652,10 +763,12 @@ function buildResolver(source: ThemeFile, useLight: boolean): IconResolver {
   );
   const folderNames = buildLookup(
     { ...(source.folderNames ?? {}), ...(override.folderNames ?? {}) },
+    true,
     true
   );
   const folderNamesExpanded = buildLookup(
     { ...(source.folderNamesExpanded ?? {}), ...(override.folderNamesExpanded ?? {}) },
+    true,
     true
   );
 
@@ -672,11 +785,21 @@ function buildResolver(source: ThemeFile, useLight: boolean): IconResolver {
   };
 }
 
-function buildLookup(source: Record<string, string>, lower: boolean): Map<string, string> {
+/**
+ * 构建名称到图标的查找表。
+ * `keepPaths` 为真时保留含 `/` 的键——图标主题里文件夹图标常用完整路径作键
+ * （如 `.github/workflows`、`src/components`），过滤掉会导致这些目录退回默认图标。
+ */
+function buildLookup(
+  source: Record<string, string>,
+  lower: boolean,
+  keepPaths = false
+): Map<string, string> {
   const map = new Map<string, string>();
 
   for (const [key, value] of Object.entries(source)) {
-    if (!key || key.includes("/")) continue;
+    if (!key) continue;
+    if (!keepPaths && key.includes("/")) continue;
     map.set(lower ? key.toLowerCase() : key, value);
   }
 
@@ -1136,12 +1259,13 @@ function createVirtualContent(
   const image = document.createElement("img");
   image.className = AURORA_ICON_CLASS;
   image.dataset.ghAuroraName = entry.name;
+  image.dataset.ghAuroraPath = entry.path;
   if (folder) image.dataset.ghAuroraFolder = "1";
   image.alt = "";
   image.setAttribute("aria-hidden", "true");
   image.style.cssText =
     "width:16px;height:16px;display:inline-block;vertical-align:text-bottom;flex-shrink:0;";
-  const url = iconUrlFor(entry.name, folder, false, mode);
+  const url = iconUrlFor(entry.name, folder, false, mode, entry.path);
   if (url) image.setAttribute("src", url);
   image.addEventListener("error", () => image.remove(), { once: true });
 
