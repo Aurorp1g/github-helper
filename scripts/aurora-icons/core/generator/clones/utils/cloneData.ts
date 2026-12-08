@@ -255,7 +255,7 @@ const getFolderIconCloneData = (
  * @param keep whether to keep the folder after clearing it.
  */
 export const clearCloneFolder = async (keep = true): Promise<void> => {
-  const clonesFolderPath = resolvePath('./../icons/clones');
+  const clonesFolderPath = resolvePath(iconFolderPath, 'clones');
 
   if (existsSync(clonesFolderPath)) {
     await rm(clonesFolderPath, { recursive: true });

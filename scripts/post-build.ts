@@ -1,18 +1,27 @@
 /**
  * GitHub Helper - 构建产物处理
  * 作者：Aurorp1g
+ *
+ * 将根目录 `icons/` 下的扩展图标复制到 `dist/icons/`，并修正 manifest 中的图标路径。
+ * 既可作为 CLI 直接运行，也会被 vite.config.ts 在构建结束时调用。
  */
-import { copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "fs";
-import { dirname, join } from "path";
-import { fileURLToPath } from "url";
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
-const rootDir = join(__dirname, "..");
-const distDir = join(rootDir, "dist");
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  writeFileSync,
+} from "node:fs";
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { green } from "./aurora-icons/painter";
 
 const ICONS = ["icon16.png", "icon48.png", "icon128.png"];
 
-function normalizeManifest(): void {
+export function postBuild(): void {
+  const rootDir = process.cwd();
+  const distDir = join(rootDir, "dist");
+
   const manifestPath = join(distDir, "manifest.json");
   const manifest = JSON.parse(readFileSync(manifestPath, "utf-8"));
 
@@ -23,9 +32,7 @@ function normalizeManifest(): void {
   }
 
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2), "utf-8");
-}
 
-function copyIcons(): void {
   const iconDir = join(distDir, "icons");
   mkdirSync(iconDir, { recursive: true });
 
@@ -35,10 +42,16 @@ function copyIcons(): void {
       throw new Error(`Missing icon file: icons/${name}`);
     }
     copyFileSync(source, join(iconDir, name));
-    console.log(`✓ Copied icon icons/${name}`);
+    console.log("> Build artifacts:", green(`Copied icons/${name}`));
   }
+
+  console.log("> Build artifacts:", green("All artifacts processed"));
 }
 
-normalizeManifest();
-copyIcons();
-console.log("✓ Build artifacts processed");
+const isDirectRun = process.argv[1]
+  ? pathToFileURL(process.argv[1]).href === import.meta.url
+  : false;
+
+if (isDirectRun) {
+  postBuild();
+}

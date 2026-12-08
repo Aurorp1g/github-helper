@@ -15,9 +15,9 @@ export const logEventKey = `${extensionName}-log-event`;
 
 /**
  * Path where the icons are located.
- * 相对 `scripts/aurora-icons/core/helpers` 解析到仓库根目录的 `assets/aurora-icons`。
+ * 相对仓库根目录解析到 `assets/aurora-icons`（见 helpers/resolvePath）。
  */
-export const iconFolderPath = './../../assets/aurora-icons/';
+export const iconFolderPath = 'assets/aurora-icons/';
 
 /**
  * File name of the JSON file that will be generated to the out folder.

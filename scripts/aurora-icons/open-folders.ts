@@ -14,6 +14,7 @@ import { join } from 'node:path';
 import { getAttribute, replaceAttribute } from './core/helpers/svg';
 import { resolvePath } from './core/helpers/resolvePath';
 import { iconFolderPath } from './core/generator/constants';
+import { green, red } from './painter';
 
 const ICONS_DIR = resolvePath(iconFolderPath);
 
@@ -128,17 +129,18 @@ export async function generateOpenFolderIcons(): Promise<void> {
     if (result.success) {
       generated++;
     } else {
-      console.error(`  Error generating ${openFile}: ${result.error}`);
+      console.error('> Aurora Icon Theme:', red(`Error generating ${openFile}: ${result.error}`));
       errors++;
     }
   }
 
   console.log(
-    `Generated ${generated} open folder icon${generated !== 1 ? 's' : ''}`
+    '> Aurora Icon Theme:',
+    green(`Generated ${generated} open folder icon${generated !== 1 ? 's' : ''}`)
   );
 
   if (errors > 0) {
-    console.error(`${errors} error(s) during generation`);
+    console.error('> Aurora Icon Theme:', red(`${errors} error(s) during generation`));
     process.exit(1);
   }
 }

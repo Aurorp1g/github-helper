@@ -11,6 +11,7 @@
  * 静态图标位于 assets/aurora-icons，其余文件均在构建时生成到同一目录。
  */
 import { writeFile } from "node:fs/promises";
+import { pathToFileURL } from "node:url";
 import {
   fileIcons,
   folderIcons,
@@ -31,7 +32,11 @@ import { green, yellow } from "./aurora-icons/painter";
 
 const THEME_FILE = resolvePath(iconFolderPath, "theme.json");
 
-async function main(): Promise<void> {
+/**
+ * 生成全部 Aurora 图标产物并写出 theme.json。
+ * 既可作为 CLI 直接运行，也会被 vite.config.ts 在构建开始时调用。
+ */
+export async function generateIcons(): Promise<void> {
   const config = getDefaultConfig();
 
   console.log("> Aurora Icon Theme:", yellow("Generating base icons..."));
@@ -65,7 +70,13 @@ async function main(): Promise<void> {
   );
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+const isDirectRun = process.argv[1]
+  ? pathToFileURL(process.argv[1]).href === import.meta.url
+  : false;
+
+if (isDirectRun) {
+  generateIcons().catch((error) => {
+    console.error(error);
+    process.exit(1);
+  });
+}

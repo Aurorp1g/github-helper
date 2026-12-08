@@ -1,8 +1,11 @@
 import { join } from 'node:path';
 
-// @ts-ignore __dirname exists at runtime in the CJS bundle produced by esbuild
-const dir = typeof __dirname !== 'undefined' ? __dirname : import.meta.dirname;
-
+/**
+ * Resolve a path relative to the project root.
+ *
+ * 以 `process.cwd()`（项目根目录）为基准，使脚本既能被 tsx 直接运行，
+ * 也能被 vite.config.ts 内联导入后正常解析路径。
+ */
 export const resolvePath = (...paths: string[]): string => {
-  return join(dir, '..', '..', ...paths);
+  return join(process.cwd(), ...paths);
 };

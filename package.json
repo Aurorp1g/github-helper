@@ -5,10 +5,10 @@
   "author": "Aurorp1g",
   "type": "module",
   "scripts": {
-    "dev": "npm run icons && vite build --watch --mode development",
+    "dev": "vite build --watch --mode development",
     "icons": "npm run icons:clean && tsx scripts/generate-icons.ts",
     "icons:clean": "tsx scripts/clean-icons.ts",
-    "build": "npm run icons && vite build && tsx scripts/post-build.ts",
+    "build": "vite build",
     "userstyle": "tsx scripts/userstyle.ts",
     "typecheck": "tsc --noEmit"
   },
