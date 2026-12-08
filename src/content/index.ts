@@ -14,6 +14,7 @@ import { applyTimeFormat, removeTimeFormat } from "../time-format";
 import { applyImageLayout, removeImageLayout } from "../image-file-layout";
 import { applyImagePreview, removeImagePreview } from "../image-preview";
 import { applyGitzip, removeGitzip } from "../gitzip";
+import { applyLangGradient, removeLangGradient } from "../lang-gradient";
 import { initI18n, setTranslationEnabled } from "../i18n/engine";
 import { isExtensionContextAlive, onExtensionContextInvalidated } from "../lib/messaging";
 import { DEFAULT_SETTINGS, loadSettings, type Settings } from "../lib/settings";
@@ -58,6 +59,7 @@ const UI_ENHANCE_KEYS: Array<keyof Settings> = [
   "enable_image_layout",
   "image_layout_mode",
   "enable_image_preview",
+  "enable_lang_gradient",
 ];
 
 void bootstrap();
@@ -156,6 +158,12 @@ function applyUiEnhancements(settings: Settings): void {
   } else {
     removeImagePreview();
   }
+
+  if (settings.enable_lang_gradient) {
+    applyLangGradient();
+  } else {
+    removeLangGradient();
+  }
 }
 
 function disableAllFeatures(): void {
@@ -170,6 +178,7 @@ function disableAllFeatures(): void {
   removeTimeFormat();
   removeImageLayout();
   removeImagePreview();
+  removeLangGradient();
 }
 
 function syncTranslation(enabled: boolean): void {

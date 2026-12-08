@@ -37,6 +37,7 @@ export interface Settings {
   enable_image_layout: boolean;
   image_layout_mode: string;
   enable_image_preview: boolean;
+  enable_lang_gradient: boolean;
 }
 
 export const SETTING_KEYS = [
@@ -74,6 +75,7 @@ export const SETTING_KEYS = [
   "enable_image_layout",
   "image_layout_mode",
   "enable_image_preview",
+  "enable_lang_gradient",
 ] as const;
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -111,6 +113,7 @@ export const DEFAULT_SETTINGS: Settings = {
   enable_image_layout: true,
   image_layout_mode: "list",
   enable_image_preview: true,
+  enable_lang_gradient: true,
 };
 
 export async function loadSettings(): Promise<Settings> {
@@ -221,6 +224,10 @@ export async function loadSettings(): Promise<Settings> {
     enable_image_preview: pickBoolean(
       stored.enable_image_preview,
       DEFAULT_SETTINGS.enable_image_preview
+    ),
+    enable_lang_gradient: pickBoolean(
+      stored.enable_lang_gradient,
+      DEFAULT_SETTINGS.enable_lang_gradient
     ),
   };
 }
