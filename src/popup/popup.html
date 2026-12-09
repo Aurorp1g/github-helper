@@ -161,9 +161,20 @@
         <label class="setting">
           <span class="setting-info">
             <span class="setting-name">看板娘</span>
-            <span class="setting-desc">在页面左下角显示可交互的 GitHub 看板娘，点击她会跳跃挥手</span>
+            <span class="setting-desc">在页面角落显示可交互的 GitHub 看板娘，点击她会跳跃挥手</span>
           </span>
           <input type="checkbox" id="toggle-mascot" class="switch" />
+        </label>
+
+        <label class="setting setting-select">
+          <span class="setting-info">
+            <span class="setting-name">看板娘位置</span>
+            <span class="setting-desc">显示在左下角，或镜像翻转到右下角</span>
+          </span>
+          <select id="mascot-position" class="select">
+            <option value="left">左下角</option>
+            <option value="right">右下角（镜像）</option>
+          </select>
         </label>
       </div>
     </section>

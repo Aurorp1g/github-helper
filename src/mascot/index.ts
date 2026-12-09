@@ -315,6 +315,7 @@ function deform(x: number, y: number, p: MascotParams, t: number): [number, numb
 }
 
 let enabled = false;
+let mirrored = false;
 let session = 0;
 let host: HTMLDivElement | null = null;
 let canvas: HTMLCanvasElement | null = null;
@@ -406,16 +407,26 @@ const IDLE_SLEEP = 30;
 const IDLE_TALK = 16;
 const VISIT_KEY = "mascot_visit_count";
 
-export function applyMascot(): void {
+export function applyMascot(position: string = "left"): void {
   if (window.location.hostname !== "github.com") {
     removeMascot();
     return;
   }
 
-  if (enabled) return;
+  const nextMirrored = position === "right";
+
+  if (enabled) {
+    if (nextMirrored !== mirrored) {
+      mirrored = nextMirrored;
+      host?.classList.toggle("gh-mascot-mirrored", mirrored);
+      if (texReady) resize();
+    }
+    return;
+  }
 
   enabled = true;
   resetState();
+  mirrored = nextMirrored;
   const token = ++session;
   mount(token);
   registerListeners();
@@ -479,6 +490,7 @@ function resetState(): void {
   cssW = 1;
   cssH = 1;
   hostLeft = 0;
+  mirrored = false;
   lastT = 0;
   frameId = 0;
   texReady = false;
@@ -520,6 +532,7 @@ function mount(token: number): void {
 
   const container = document.createElement("div");
   container.id = HOST_ID;
+  container.classList.toggle("gh-mascot-mirrored", mirrored);
 
   const shadow = document.createElement("div");
   shadow.className = "gh-mascot-shadow";
@@ -732,7 +745,8 @@ function resize(): void {
   hostLeft = host?.getBoundingClientRect().left ?? 0;
 
   if (shadowEl) {
-    shadowEl.style.left = `${offX + RIG.cx * scale}px`;
+    const shadowX = offX + RIG.cx * scale;
+    shadowEl.style.left = `${mirrored ? cssW - shadowX : shadowX}px`;
     shadowEl.style.bottom = `${cssH - (offY + RIG.H * scale)}px`;
     shadowEl.style.width = `${Math.round(330 * scale)}px`;
     shadowEl.style.height = `${Math.round(56 * scale)}px`;
@@ -788,7 +802,8 @@ function updateParams(dt: number, now: number): void {
   T.jelly = 0.45 + 0.32 * Math.sin(now * 0.85 + 1.2);
 
   if (follow && hasMouse) {
-    const nx = clamp((mx - 0.5) * 2.2, -1, 1);
+    const look = clamp((mx - 0.5) * 2.2, -1, 1);
+    const nx = mirrored ? -look : look;
     const ny = clamp((my - 0.5) * 2.0, -1, 1);
     T.ax = nx;
     T.ay = ny * 0.85;
@@ -904,7 +919,8 @@ function updateParams(dt: number, now: number): void {
 function updateBubblePosition(): void {
   if (!bubbleEl) return;
   const head = deform(540, 108, P, 0);
-  const sx = head[0] * scale + offX;
+  const headX = head[0] * scale + offX;
+  const sx = mirrored ? cssW - headX : headX;
   const sy = head[1] * scale + offY;
   const ty = sy - 8;
 
@@ -951,8 +967,9 @@ function updateTyping(dt: number, now: number): void {
 function hitCharacter(clientX: number, clientY: number): boolean {
   if (!canvas) return false;
   const rect = canvas.getBoundingClientRect();
-  const x = clientX - rect.left;
+  let x = clientX - rect.left;
   const y = clientY - rect.top;
+  if (mirrored) x = rect.width - x;
   const bx0 = 291 * scale + offX;
   const bx1 = 1130 * scale + offX;
   const by0 = 99 * scale + offY;

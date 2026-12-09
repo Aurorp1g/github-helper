@@ -62,6 +62,7 @@ const UI_ENHANCE_KEYS: Array<keyof Settings> = [
   "enable_image_preview",
   "enable_lang_gradient",
   "enable_mascot",
+  "mascot_position",
 ];
 
 void bootstrap();
@@ -168,7 +169,7 @@ function applyUiEnhancements(settings: Settings): void {
   }
 
   if (settings.enable_mascot) {
-    applyMascot();
+    applyMascot(settings.mascot_position);
   } else {
     removeMascot();
   }

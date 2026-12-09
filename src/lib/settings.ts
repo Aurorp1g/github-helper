@@ -39,6 +39,7 @@ export interface Settings {
   enable_image_preview: boolean;
   enable_lang_gradient: boolean;
   enable_mascot: boolean;
+  mascot_position: string;
 }
 
 export const SETTING_KEYS = [
@@ -78,6 +79,7 @@ export const SETTING_KEYS = [
   "enable_image_preview",
   "enable_lang_gradient",
   "enable_mascot",
+  "mascot_position",
 ] as const;
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -117,6 +119,7 @@ export const DEFAULT_SETTINGS: Settings = {
   enable_image_preview: true,
   enable_lang_gradient: true,
   enable_mascot: true,
+  mascot_position: "left",
 };
 
 export async function loadSettings(): Promise<Settings> {
@@ -233,6 +236,10 @@ export async function loadSettings(): Promise<Settings> {
       DEFAULT_SETTINGS.enable_lang_gradient
     ),
     enable_mascot: pickBoolean(stored.enable_mascot, DEFAULT_SETTINGS.enable_mascot),
+    mascot_position: pickStringWithFallback(
+      stored.mascot_position,
+      DEFAULT_SETTINGS.mascot_position
+    ),
   };
 }
 

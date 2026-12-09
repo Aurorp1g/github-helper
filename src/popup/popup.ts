@@ -58,6 +58,7 @@ const SELECT_BINDINGS: ReadonlyArray<readonly [string, StringSettingKey]> = [
   ["gitzip-naming-preset", "gitzip_naming_preset"],
   ["back-to-top-position", "back_to_top_position"],
   ["image-layout-mode", "image_layout_mode"],
+  ["mascot-position", "mascot_position"],
 ];
 
 const NUMBER_INPUT_BINDINGS: ReadonlyArray<readonly [string, NumberSettingKey]> = [

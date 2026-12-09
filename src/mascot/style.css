@@ -10,6 +10,15 @@
   -webkit-user-select: none;
 }
 
+#github-helper-mascot.gh-mascot-mirrored {
+  left: auto;
+  right: -19px;
+}
+
+#github-helper-mascot.gh-mascot-mirrored canvas {
+  transform: scaleX(-1);
+}
+
 #github-helper-mascot canvas {
   position: absolute;
   inset: 0;
@@ -115,6 +124,10 @@
     left: -11px;
     width: 200px;
     height: 280px;
+  }
+
+  #github-helper-mascot.gh-mascot-mirrored {
+    right: -11px;
   }
 
   #github-helper-mascot .gh-mascot-bubble {
