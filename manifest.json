@@ -38,7 +38,7 @@
   },
   "web_accessible_resources": [
     {
-      "resources": ["aurora-icons/*"],
+      "resources": ["aurora-icons/*", "mascot/*"],
       "matches": ["https://github.com/*"]
     }
   ],

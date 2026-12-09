@@ -15,6 +15,7 @@ import { applyImageLayout, removeImageLayout } from "../image-file-layout";
 import { applyImagePreview, removeImagePreview } from "../image-preview";
 import { applyGitzip, removeGitzip } from "../gitzip";
 import { applyLangGradient, removeLangGradient } from "../lang-gradient";
+import { applyMascot, removeMascot } from "../mascot";
 import { initI18n, setTranslationEnabled } from "../i18n/engine";
 import { isExtensionContextAlive, onExtensionContextInvalidated } from "../lib/messaging";
 import { DEFAULT_SETTINGS, loadSettings, type Settings } from "../lib/settings";
@@ -60,6 +61,7 @@ const UI_ENHANCE_KEYS: Array<keyof Settings> = [
   "image_layout_mode",
   "enable_image_preview",
   "enable_lang_gradient",
+  "enable_mascot",
 ];
 
 void bootstrap();
@@ -164,6 +166,12 @@ function applyUiEnhancements(settings: Settings): void {
   } else {
     removeLangGradient();
   }
+
+  if (settings.enable_mascot) {
+    applyMascot();
+  } else {
+    removeMascot();
+  }
 }
 
 function disableAllFeatures(): void {
@@ -179,6 +187,7 @@ function disableAllFeatures(): void {
   removeImageLayout();
   removeImagePreview();
   removeLangGradient();
+  removeMascot();
 }
 
 function syncTranslation(enabled: boolean): void {

@@ -42,6 +42,7 @@ const TOGGLE_BINDINGS: ReadonlyArray<readonly [string, BooleanSettingKey]> = [
   ["toggle-image-layout", "enable_image_layout"],
   ["toggle-image-preview", "enable_image_preview"],
   ["toggle-lang-gradient", "enable_lang_gradient"],
+  ["toggle-mascot", "enable_mascot"],
 ];
 
 const INPUT_BINDINGS: ReadonlyArray<readonly [string, StringSettingKey]> = [
