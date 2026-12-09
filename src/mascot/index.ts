@@ -3,7 +3,19 @@
  * 作者：Aurorp1g
  */
 import style from "./style.css?raw";
-import { safeRuntimeGetURL } from "../lib/messaging";
+import { isExtensionContextAlive, safeRuntimeGetURL } from "../lib/messaging";
+import { detectPageContext, type PageContext } from "./context";
+import {
+  clickLine,
+  greetingLine,
+  idleLine,
+  longReadmeLine,
+  pageLine,
+  scrollFastLine,
+  sleepLine,
+  timeLine,
+  visitLine,
+} from "./lines";
 
 const HOST_ID = "github-helper-mascot";
 const STYLE_ID = "github-helper-mascot-style";
@@ -368,6 +380,32 @@ let lastT = 0;
 let frameId = 0;
 let listenersRegistered = false;
 
+let pageContext: PageContext | null = null;
+let visits = 0;
+let lastPath = "";
+let pathWatchId = 0;
+let popStateHandler: (() => void) | null = null;
+let greetingTimer = 0;
+let readmeTimer = 0;
+let readmeChecked = false;
+
+let lastActivity = 0;
+let sleeping = false;
+let sleepMurmurAt = 0;
+let idleTalked = false;
+let lineCooldownUntil = 0;
+
+let lastScrollY = 0;
+let lastScrollAt = 0;
+let scrollBurstUntil = 0;
+
+let lastClickAt = 0;
+let petStart = -1;
+
+const IDLE_SLEEP = 30;
+const IDLE_TALK = 16;
+const VISIT_KEY = "mascot_visit_count";
+
 export function applyMascot(): void {
   if (window.location.hostname !== "github.com") {
     removeMascot();
@@ -393,6 +431,8 @@ export function removeMascot(): void {
   }
 
   unregisterListeners();
+  stopPathWatch();
+  clearTimers();
 
   host?.remove();
   host = null;
@@ -442,6 +482,21 @@ function resetState(): void {
   lastT = 0;
   frameId = 0;
   texReady = false;
+
+  pageContext = null;
+  visits = 0;
+  lastPath = "";
+  readmeChecked = false;
+  lastActivity = performance.now() / 1000;
+  sleeping = false;
+  sleepMurmurAt = 0;
+  idleTalked = false;
+  lineCooldownUntil = 0;
+  lastScrollY = window.scrollY;
+  lastScrollAt = 0;
+  scrollBurstUntil = 0;
+  lastClickAt = 0;
+  petStart = -1;
 }
 
 function injectStyle(): void {
@@ -522,6 +577,8 @@ async function setup(token: number): Promise<void> {
     canvas.classList.add("ready");
     lastT = 0;
     frameId = window.requestAnimationFrame(frame);
+    startPathWatch(token);
+    void startSession(token);
   } catch (error) {
     console.warn("[GitHub Helper] 看板娘初始化失败", error);
     removeMascot();
@@ -689,6 +746,7 @@ function frame(ms: number): void {
   const dt = Math.min(0.05, lastT ? now - lastT : 0.016);
   lastT = now;
 
+  updateBehavior(now);
   updateParams(dt, now);
 
   for (let j = 0; j < ROWS; j++) {
@@ -724,7 +782,9 @@ function frame(ms: number): void {
 }
 
 function updateParams(dt: number, now: number): void {
-  T.breath = 0.5 + 0.5 * Math.sin(now * 1.15);
+  T.breath = sleeping
+    ? 0.5 + 0.5 * Math.sin(now * 0.42)
+    : 0.5 + 0.5 * Math.sin(now * 1.15);
   T.jelly = 0.45 + 0.32 * Math.sin(now * 0.85 + 1.2);
 
   if (follow && hasMouse) {
@@ -746,7 +806,12 @@ function updateParams(dt: number, now: number): void {
   hairLag += (P.ax - hairLag) * (1 - Math.exp(-3.2 * dt));
   T.hair = clamp((P.ax - hairLag) * 9, -1.2, 1.2) + 0.16 * Math.sin(now * 0.75);
 
-  if (blinkPhase === 0) {
+  if (sleeping) {
+    blinkPhase = 0;
+    blinkT = 0;
+    blinkWait = 1.6;
+    T.lid = 1;
+  } else if (blinkPhase === 0) {
     blinkWait -= dt;
     T.lid = 0;
     if (blinkWait <= 0) {
@@ -812,6 +877,17 @@ function updateParams(dt: number, now: number): void {
       T.lift = Math.sin(k * Math.PI) * 0.9;
       T.squash =
         1 - 0.11 * Math.sin(k * Math.PI) + 0.06 * Math.sin(k * Math.PI * 3) * (1 - k);
+    }
+  }
+
+  if (petStart >= 0) {
+    const k = now - petStart;
+    if (k >= 0.5) {
+      petStart = -1;
+      T.squash = 1;
+    } else {
+      T.squash = 1 - 0.07 * Math.sin((k / 0.5) * Math.PI);
+      T.hair += Math.sin(k * 26) * 0.35;
     }
   }
 
@@ -884,12 +960,28 @@ function hitCharacter(clientX: number, clientY: number): boolean {
   return x > bx0 && x < bx1 && y > by0 && y < by1;
 }
 
-function react(): void {
-  const now = performance.now() / 1000;
-  jumpStart = now;
-  waveStart = now;
-  say(pickLine(), 3000);
+function clickZone(clientY: number): "head" | "body" {
+  if (!canvas) return "body";
+  const rect = canvas.getBoundingClientRect();
+  const y = clientY - rect.top;
+  return y < 540 * scale + offY ? "head" : "body";
+}
+
+function react(now: number, zone: "head" | "body"): void {
+  if (zone === "body") {
+    jumpStart = now;
+    waveStart = now;
+  } else {
+    petStart = now;
+  }
+  if (canSpeak()) showBubble(clickLine(pageContext, zone), 2400);
   talkAmp = 1;
+}
+
+function petReact(now: number): void {
+  jumpStart = now;
+  petStart = now;
+  if (canSpeak()) showBubble("❤️", 1400);
 }
 
 function pickLine(): string {
@@ -898,19 +990,177 @@ function pickLine(): string {
   return text;
 }
 
-function say(text: string, hold: number): void {
+function canSpeak(): boolean {
+  return performance.now() / 1000 >= lineCooldownUntil;
+}
+
+function markSpoke(seconds = 6): void {
+  lineCooldownUntil = performance.now() / 1000 + seconds;
+}
+
+function showBubble(text: string, hold: number, instant = false): void {
+  if (!text) return;
   const now = performance.now() / 1000;
   typeTarget = text;
-  typeShown = 0;
+  typeShown = instant ? text.length : 0;
   typeAcc = 0;
   bubbleVisible = true;
   bubbleEl?.classList.remove("hide");
   if (bubbleTextEl) {
     bubbleTextEl.textContent = text;
     bubbleW = bubbleEl?.offsetWidth ?? bubbleW;
-    bubbleTextEl.innerHTML = '<span class="gh-mascot-caret"></span>';
+    if (!instant) bubbleTextEl.innerHTML = '<span class="gh-mascot-caret"></span>';
   }
-  bubbleHoldUntil = now + hold / 1000 + text.length / TYPE_SPEED;
+  bubbleHoldUntil =
+    hold === Infinity
+      ? Number.MAX_SAFE_INTEGER
+      : now + hold / 1000 + text.length / TYPE_SPEED;
+  markSpoke();
+}
+
+function markActivity(): void {
+  if (!enabled) return;
+  const now = performance.now() / 1000;
+  lastActivity = now;
+  idleTalked = false;
+  if (sleeping) wakeUp(now);
+}
+
+function wakeUp(now: number): void {
+  sleeping = false;
+  bubbleVisible = false;
+  bubbleHoldUntil = now;
+  bubbleEl?.classList.add("hide");
+  if (canSpeak()) showBubble("啊，我没睡！", 1600);
+}
+
+function enterSleep(now: number): void {
+  sleeping = true;
+  sleepMurmurAt = now + 18;
+  showBubble(sleepLine(), Infinity, true);
+}
+
+function updateBehavior(now: number): void {
+  const idle = now - lastActivity;
+
+  if (!sleeping && idle >= IDLE_SLEEP) {
+    enterSleep(now);
+    return;
+  }
+
+  if (sleeping) {
+    if (now >= sleepMurmurAt) {
+      sleepMurmurAt = now + 20;
+      showBubble(sleepLine(), Infinity, true);
+    }
+    return;
+  }
+
+  if (!idleTalked && idle >= IDLE_TALK && canSpeak()) {
+    idleTalked = true;
+    showBubble(Math.random() < 0.5 ? idleLine() : pickLine(), 2600);
+  }
+}
+
+async function bumpVisits(): Promise<number> {
+  if (!isExtensionContextAlive()) return 0;
+  try {
+    const stored = await chrome.storage.local.get(VISIT_KEY);
+    const current = stored[VISIT_KEY];
+    const next = typeof current === "number" ? current + 1 : 1;
+    await chrome.storage.local.set({ [VISIT_KEY]: next });
+    return next;
+  } catch {
+    return 0;
+  }
+}
+
+async function startSession(token: number): Promise<void> {
+  pageContext = detectPageContext();
+  visits = await bumpVisits();
+  if (token !== session || !enabled) return;
+
+  const line =
+    visits > 0 && visits % 10 === 0 ? visitLine(visits) : greetingLine(pageContext);
+  greetingTimer = window.setTimeout(() => {
+    greetingTimer = 0;
+    if (token !== session || !enabled) return;
+    showBubble(line, 3200);
+  }, 1200);
+
+  readmeTimer = window.setTimeout(() => {
+    readmeTimer = 0;
+    checkLongReadme(token);
+  }, 2600);
+}
+
+function checkLongReadme(token: number): void {
+  if (token !== session || !enabled || readmeChecked) return;
+  readmeChecked = true;
+  const kind = pageContext?.kind;
+  if (kind !== "repo" && kind !== "code") return;
+  const readme =
+    document.querySelector("article.markdown-body") ?? document.querySelector(".readme");
+  if (!readme) return;
+  if (readme.getBoundingClientRect().height < 2600) return;
+  if (!canSpeak()) return;
+  showBubble(longReadmeLine(), 2400);
+}
+
+function currentPath(): string {
+  return window.location.pathname + window.location.search;
+}
+
+function startPathWatch(token: number): void {
+  stopPathWatch();
+  lastPath = currentPath();
+  const check = (): void => {
+    if (!enabled || token !== session) return;
+    const next = currentPath();
+    if (next === lastPath) return;
+    lastPath = next;
+    onPageChange();
+  };
+  popStateHandler = check;
+  window.addEventListener("popstate", check);
+  pathWatchId = window.setInterval(check, 600);
+}
+
+function stopPathWatch(): void {
+  if (pathWatchId) {
+    window.clearInterval(pathWatchId);
+    pathWatchId = 0;
+  }
+  if (popStateHandler) {
+    window.removeEventListener("popstate", popStateHandler);
+    popStateHandler = null;
+  }
+}
+
+function clearTimers(): void {
+  if (greetingTimer) {
+    window.clearTimeout(greetingTimer);
+    greetingTimer = 0;
+  }
+  if (readmeTimer) {
+    window.clearTimeout(readmeTimer);
+    readmeTimer = 0;
+  }
+}
+
+function onPageChange(): void {
+  pageContext = detectPageContext();
+  readmeChecked = false;
+  const now = performance.now() / 1000;
+  jumpStart = now;
+  if (canSpeak()) {
+    const line = pageLine(pageContext) ?? timeLine(pageContext);
+    if (line) showBubble(line, 2400);
+  }
+  readmeTimer = window.setTimeout(() => {
+    readmeTimer = 0;
+    checkLongReadme(session);
+  }, 2400);
 }
 
 function onPointerMove(event: PointerEvent): void {
@@ -918,15 +1168,46 @@ function onPointerMove(event: PointerEvent): void {
   hasMouse = true;
   mx = event.clientX / window.innerWidth;
   my = event.clientY / window.innerHeight;
+  markActivity();
 }
 
 function onPointerDown(event: PointerEvent): void {
   if (!enabled) return;
-  if (hitCharacter(event.clientX, event.clientY)) react();
+  if (!hitCharacter(event.clientX, event.clientY)) return;
+  markActivity();
+  const now = performance.now() / 1000;
+  if (now - lastClickAt < 0.4) {
+    lastClickAt = 0;
+    petReact(now);
+    return;
+  }
+  lastClickAt = now;
+  react(now, clickZone(event.clientY));
 }
 
 function onMouseLeave(): void {
   hasMouse = false;
+}
+
+function onScroll(): void {
+  if (!enabled) return;
+  markActivity();
+  const now = performance.now() / 1000;
+  const y = window.scrollY;
+  const delta = Math.abs(y - lastScrollY);
+  const elapsed = now - lastScrollAt;
+  lastScrollY = y;
+  lastScrollAt = now;
+  if (elapsed <= 0 || elapsed > 0.5) return;
+  const speed = delta / elapsed;
+  if (speed > 2600 && now >= scrollBurstUntil && canSpeak()) {
+    scrollBurstUntil = now + 8;
+    showBubble(scrollFastLine(), 1800);
+  }
+}
+
+function onUserActivity(): void {
+  markActivity();
 }
 
 function onResize(): void {
@@ -939,6 +1220,9 @@ function registerListeners(): void {
   listenersRegistered = true;
   window.addEventListener("pointermove", onPointerMove, { passive: true });
   window.addEventListener("resize", onResize);
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("keydown", onUserActivity, { passive: true });
+  window.addEventListener("wheel", onUserActivity, { passive: true });
   document.addEventListener("pointerdown", onPointerDown, true);
   document.documentElement.addEventListener("mouseleave", onMouseLeave);
 }
@@ -948,6 +1232,9 @@ function unregisterListeners(): void {
   listenersRegistered = false;
   window.removeEventListener("pointermove", onPointerMove);
   window.removeEventListener("resize", onResize);
+  window.removeEventListener("scroll", onScroll);
+  window.removeEventListener("keydown", onUserActivity);
+  window.removeEventListener("wheel", onUserActivity);
   document.removeEventListener("pointerdown", onPointerDown, true);
   document.documentElement.removeEventListener("mouseleave", onMouseLeave);
 }
