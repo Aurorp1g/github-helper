@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "GitHub Helper",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "description": "一个github助手，提供多种功能增强GitHub体验",
   "permissions": [
     "storage",
