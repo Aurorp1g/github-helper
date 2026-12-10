@@ -9,6 +9,7 @@ const SELECTOR = "relative-time";
 const DEFAULT_PATTERN = "YY-MM-DD HH:mm";
 const FULL_PATTERN = "YYYY-MM-DD HH:mm:ss";
 const CACHE_LIMIT = 500;
+const LOCKED_FORMAT = "datetime";
 
 interface OriginalState {
   text: string;
@@ -76,7 +77,21 @@ function onVisibilityChange(): void {
 
 function startObserver(): void {
   observer?.disconnect();
-  observer = new MutationObserver(() => scheduleFormat());
+  observer = new MutationObserver((records) => {
+    if (!enabled) return;
+    for (const record of records) {
+      if (record.type !== "childList") continue;
+      for (const node of record.addedNodes) {
+        if (node.nodeType !== Node.ELEMENT_NODE) continue;
+        const element = node as Element;
+        if (element.matches(SELECTOR)) formatElement(element as HTMLElement);
+        for (const child of element.querySelectorAll<HTMLElement>(SELECTOR)) {
+          formatElement(child);
+        }
+      }
+    }
+    scheduleFormat();
+  });
   observer.observe(document.documentElement, {
     childList: true,
     subtree: true,
@@ -123,9 +138,18 @@ function formatElement(element: HTMLElement): void {
   }
 
   if (element.hasAttribute("prefix")) element.removeAttribute("prefix");
-  if (rawFormat !== "manual") element.setAttribute("format", "manual");
 
-  writeText(element, formatTime(datetime, pattern));
+  const text = formatTime(datetime, pattern);
+  const formatChanged = rawFormat !== LOCKED_FORMAT;
+  if (formatChanged) element.setAttribute("format", LOCKED_FORMAT);
+
+  writeText(element, text);
+
+  if (formatChanged) {
+    queueMicrotask(() => {
+      if (enabled) writeText(element, formatTime(datetime, pattern));
+    });
+  }
 }
 
 function restoreAll(): void {
