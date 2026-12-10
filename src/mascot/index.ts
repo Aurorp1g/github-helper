@@ -421,6 +421,7 @@ export function applyMascot(position: string = "left"): void {
       host?.classList.toggle("gh-mascot-mirrored", mirrored);
       if (texReady) resize();
     }
+    ensureMounted(true);
     return;
   }
 
@@ -445,7 +446,9 @@ export function removeMascot(): void {
   stopPathWatch();
   clearTimers();
 
-  host?.remove();
+  for (const element of document.querySelectorAll(`#${HOST_ID}`)) {
+    element.remove();
+  }
   host = null;
   canvas = null;
   shadowEl = null;
@@ -732,9 +735,13 @@ function makeTex(image: TexImageSource, unit: number): void {
 function resize(): void {
   if (!gl || !canvas) return;
 
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  if (width <= 0 || height <= 0) return;
+
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  cssW = canvas.clientWidth;
-  cssH = canvas.clientHeight;
+  cssW = width;
+  cssH = height;
   canvas.width = Math.round(cssW * dpr);
   canvas.height = Math.round(cssH * dpr);
   gl.viewport(0, 0, canvas.width, canvas.height);
@@ -1133,6 +1140,7 @@ function startPathWatch(token: number): void {
   lastPath = currentPath();
   const check = (): void => {
     if (!enabled || token !== session) return;
+    ensureMounted();
     const next = currentPath();
     if (next === lastPath) return;
     lastPath = next;
@@ -1152,6 +1160,41 @@ function stopPathWatch(): void {
     window.removeEventListener("popstate", popStateHandler);
     popStateHandler = null;
   }
+}
+
+function ensureMounted(remeasure = false): void {
+  if (!enabled || !host) return;
+
+  injectStyle();
+
+  for (const element of document.querySelectorAll(`#${HOST_ID}`)) {
+    if (element !== host) element.remove();
+  }
+
+  let reattached = false;
+  if (!host.isConnected) {
+    if (!document.body) return;
+    document.body.appendChild(host);
+    reattached = true;
+  }
+
+  if (texReady && (reattached || remeasure)) resize();
+}
+
+function onBeforeRender(event: Event): void {
+  if (!enabled || !host) return;
+  const newBody = (event as CustomEvent<{ newBody?: Element | null }>).detail?.newBody;
+  if (!newBody) return;
+
+  for (const element of newBody.querySelectorAll(`#${HOST_ID}`)) {
+    if (element !== host) element.remove();
+  }
+
+  if (host.parentNode !== newBody) newBody.appendChild(host);
+}
+
+function onNavigationSettled(): void {
+  ensureMounted(true);
 }
 
 function clearTimers(): void {
@@ -1242,6 +1285,9 @@ function registerListeners(): void {
   window.addEventListener("wheel", onUserActivity, { passive: true });
   document.addEventListener("pointerdown", onPointerDown, true);
   document.documentElement.addEventListener("mouseleave", onMouseLeave);
+  document.addEventListener("turbo:before-render", onBeforeRender, true);
+  document.addEventListener("turbo:render", onNavigationSettled);
+  document.addEventListener("turbo:load", onNavigationSettled);
 }
 
 function unregisterListeners(): void {
@@ -1254,4 +1300,7 @@ function unregisterListeners(): void {
   window.removeEventListener("wheel", onUserActivity);
   document.removeEventListener("pointerdown", onPointerDown, true);
   document.documentElement.removeEventListener("mouseleave", onMouseLeave);
+  document.removeEventListener("turbo:before-render", onBeforeRender, true);
+  document.removeEventListener("turbo:render", onNavigationSettled);
+  document.removeEventListener("turbo:load", onNavigationSettled);
 }
