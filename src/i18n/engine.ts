@@ -255,20 +255,45 @@ function buildPageConfig(pageType: string): PageConfig {
 
 /* =========================== 页面类型检测 =========================== */
 
+/**
+ * 根据 pathname 兜底判断当前路径是否属于仓库页面。
+ *
+ * 正常情况下页面类型优先依赖 `analytics-location` meta 标签；但该标签
+ * 在内容脚本以 `document_start` 注入时可能尚未解析（或个别页面缺失），
+ * 此时 metaLocation 为空，仅靠 meta 无法识别仓库根路径 `/user/repo`。
+ * 这里利用 URL 本身即可获取的 pathname 作为兜底信号。
+ */
+function isRepositoryPath(pathname: string): boolean {
+  const segments = pathname.split('/').filter(Boolean);
+  if (segments.length < 2) return false;
+
+  // 已知的非仓库路径（登录、设置、组织、个人主页等）交由
+  // rePagePath / rePagePathOrg 规则处理，避免误判为仓库。
+  if (I18N.conf.rePagePath.test(pathname)) return false;
+  if (I18N.conf.rePagePathOrg.test(pathname)) return false;
+
+  // 两段路径（/user/repo）即仓库根路径；更深的路径交给仓库子页面规则判定。
+  return segments.length === 2 || I18N.conf.rePagePathRepo.test(pathname);
+}
+
 function detectPageType(): string | false {
   const url = new URL(window.location.href);
   const { PAGE_MAP, SPECIAL_SITES } = CONFIG;
   const { hostname, pathname } = url;
 
   const site = PAGE_MAP[hostname] || 'github';
-  const isLogin = document.body.classList.contains("logged-in");
-  const metaLocation = document.head.querySelector('meta[name="analytics-location"]')?.getAttribute('content') || '';
+  const body = document.body;
+  const head = document.head;
+  const isLogin = !!body?.classList.contains("logged-in");
+  const metaLocation = head?.querySelector('meta[name="analytics-location"]')?.getAttribute('content') || '';
 
-  const isSession = document.body.classList.contains("session-authentication");
+  const isSession = !!body?.classList.contains("session-authentication");
   const isHomepage = pathname === '/' && site === 'github';
-  const isProfile = document.body.classList.contains("page-profile") || metaLocation === '/<user-name>';
-  const isRepository = /\/<user-name>\/<repo-name>/.test(metaLocation);
-  const isOrganization = /\/<org-login>/.test(metaLocation) || /^\/(?:orgs|organizations)/.test(pathname);
+  const isProfile = !!body?.classList.contains("page-profile") || metaLocation === '/<user-name>';
+  const isOrgPath = /^\/(?:orgs|organizations)/.test(pathname);
+  const isRepository = /\/<user-name>\/<repo-name>/.test(metaLocation)
+    || (!isOrgPath && isRepositoryPath(pathname));
+  const isOrganization = /\/<org-login>/.test(metaLocation) || isOrgPath;
 
   let pageType: string | false;
 

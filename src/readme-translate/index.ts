@@ -602,10 +602,8 @@ function observeArticle(target: HTMLElement): void {
   if (container !== target) articleObserver.observe(container, { childList: true });
 }
 
-function registerGlobalListeners(): void {
-  document.addEventListener("turbo:load", scheduleRefresh);
-  document.addEventListener("turbo:render", scheduleRefresh);
-  window.addEventListener("popstate", scheduleRefresh);
+function startBodyObserver(): void {
+  if (bodyObserver || !document.body) return;
 
   bodyObserver = new MutationObserver(() => {
     if (!enabled) return;
@@ -614,10 +612,23 @@ function registerGlobalListeners(): void {
   bodyObserver.observe(document.body, { childList: true });
 }
 
+function registerGlobalListeners(): void {
+  document.addEventListener("turbo:load", scheduleRefresh);
+  document.addEventListener("turbo:render", scheduleRefresh);
+  window.addEventListener("popstate", scheduleRefresh);
+
+  if (document.body) {
+    startBodyObserver();
+  } else {
+    document.addEventListener("DOMContentLoaded", startBodyObserver, { once: true });
+  }
+}
+
 function unregisterGlobalListeners(): void {
   document.removeEventListener("turbo:load", scheduleRefresh);
   document.removeEventListener("turbo:render", scheduleRefresh);
   window.removeEventListener("popstate", scheduleRefresh);
+  document.removeEventListener("DOMContentLoaded", startBodyObserver);
 
   bodyObserver?.disconnect();
   bodyObserver = null;

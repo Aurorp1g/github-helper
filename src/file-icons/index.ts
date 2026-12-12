@@ -468,10 +468,10 @@ function readTarget(svg: SVGElement): IconTarget | null {
   const name = (anchor.getAttribute("title") ?? anchor.textContent ?? "").trim();
   if (!name || name === ".." || name === "../") return null;
 
-  return { name, folder, expanded, path: readAnchorPath(anchor) ?? undefined };
+  return { name, folder, expanded, path: readAnchorPath(anchor, name) ?? undefined };
 }
 
-function readAnchorPath(anchor: HTMLAnchorElement): string | null {
+function readAnchorPath(anchor: HTMLAnchorElement, name?: string): string | null {
   const href = anchor.getAttribute("href");
   if (!href) return null;
 
@@ -482,14 +482,31 @@ function readAnchorPath(anchor: HTMLAnchorElement): string | null {
   if (kindIndex === -1) return null;
 
   const rest = segments.slice(kindIndex + 1);
+  if (rest.length === 0) return null;
+
   const context = readRepoContext();
-  const refSegments = context ? encodePath(context.ref).split("/").filter(Boolean) : [];
+  const refSegments = context?.ref
+    ? encodePath(context.ref).split("/").filter(Boolean)
+    : [];
 
   if (refSegments.length > 0 && rest.length > refSegments.length) {
     const matched = refSegments.every(
       (segment, index) => decodeSegment(rest[index]) === decodeSegment(segment)
     );
     if (matched) return rest.slice(refSegments.length).map(decodeSegment).join("/");
+  }
+
+  // 兜底：拿不到仓库 ref 时（如登录态新版文件树没有 embeddedData），
+  // 用显示名反推：锚点最后几段即为该条目相对仓库根的路径。
+  if (name) {
+    const nameSegments = encodePath(name).split("/").filter(Boolean);
+    if (nameSegments.length > 0 && rest.length >= nameSegments.length) {
+      const tail = rest.slice(-nameSegments.length);
+      const matched = nameSegments.every(
+        (segment, index) => decodeSegment(tail[index]) === decodeSegment(segment)
+      );
+      if (matched) return tail.map(decodeSegment).join("/");
+    }
   }
 
   return null;
@@ -900,12 +917,58 @@ function resolveRow(gutter: HTMLElement): HTMLElement | null {
   return null;
 }
 
-async function expandRow(row: HTMLElement, image: HTMLImageElement): Promise<void> {
-  const context = readRepoContext();
-  if (!context) return;
+function readRepoContextFromRow(row: HTMLElement, name: string): RepoContext | null {
+  const anchor = row.querySelector<HTMLAnchorElement>(".react-directory-truncate > a");
+  const href = anchor?.getAttribute("href");
+  if (!href) return null;
 
+  const segments = href.split(/[?#]/)[0].split("/").filter(Boolean);
+  if (segments.length < 2) return null;
+
+  const kindIndex = segments.findIndex(
+    (segment, index) => index >= 2 && (segment === "tree" || segment === "blob")
+  );
+  if (kindIndex === -1) return null;
+
+  const rest = segments.slice(kindIndex + 1);
+  const nameSegments = encodePath(name).split("/").filter(Boolean);
+  if (nameSegments.length === 0 || rest.length <= nameSegments.length) return null;
+
+  const tail = rest.slice(-nameSegments.length);
+  const matched = nameSegments.every(
+    (segment, index) => decodeSegment(tail[index]) === decodeSegment(segment)
+  );
+  if (!matched) return null;
+
+  const ref = rest
+    .slice(0, rest.length - nameSegments.length)
+    .map(decodeSegment)
+    .join("/");
+  const owner = decodeSegment(segments[0]);
+  const repo = decodeSegment(segments[1]);
+  if (!owner || !repo || !ref) return null;
+
+  return { owner, repo, ref, path: "" };
+}
+
+async function expandRow(row: HTMLElement, image: HTMLImageElement): Promise<void> {
   const name = image.dataset.ghAuroraName ?? "";
   if (!name) return;
+
+  let context = readRepoContext();
+  if (!context) {
+    context = readRepoContextFromRow(row, name);
+    if (context) {
+      repoContextCache = { href: window.location.href, value: context };
+    }
+  }
+  if (!context) {
+    console.warn("[GitHub Helper] 无法解析仓库上下文，目录内联展开不可用", {
+      href: window.location.href,
+      name,
+    });
+    return;
+  }
 
   const path = resolveExpandPath(row, image, context, name);
   const paddingLeft = computeChildIndent(row, image);
@@ -952,7 +1015,8 @@ function readRowAnchorPath(row: HTMLElement): string | null {
   const anchor = row.querySelector<HTMLAnchorElement>(".react-directory-truncate > a");
   if (!anchor || anchor.closest(UP_TREE_SELECTOR)) return null;
 
-  return readAnchorPath(anchor);
+  const name = (anchor.getAttribute("title") ?? anchor.textContent ?? "").trim();
+  return readAnchorPath(anchor, name);
 }
 
 function computeChildIndent(row: HTMLElement, image: HTMLImageElement): number {
@@ -1337,8 +1401,37 @@ async function fetchDirectory(context: RepoContext, path: string): Promise<TreeE
   const response = await fetch(url, { headers: { Accept: "application/json" } });
   if (!response.ok) return null;
 
-  const data: unknown = await response.json();
-  return extractItems(data);
+  const text = await response.text();
+  const data = parseDirectoryPayload(text);
+  return data ? extractItems(data) : null;
+}
+
+function parseDirectoryPayload(text: string): unknown {
+  const trimmed = text.trim();
+  if (!trimmed) return null;
+
+  // 优先按纯 JSON 解析（未登录旧版 / 服务端仍返回 JSON 时）
+  if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+    try {
+      return JSON.parse(trimmed) as unknown;
+    } catch {
+      // 继续尝试 HTML 兜底
+    }
+  }
+
+  // HTML 兜底：登录态新版页面可能返回完整 HTML，
+  // 从其中的 react-app.embeddedData 脚本提取目录数据。
+  try {
+    const doc = new DOMParser().parseFromString(text, "text/html");
+    const script = doc.querySelector<HTMLScriptElement>(
+      'script[data-target="react-app.embeddedData"]'
+    );
+    if (script?.textContent) return JSON.parse(script.textContent) as unknown;
+  } catch {
+    // 忽略
+  }
+
+  return null;
 }
 
 function readEmbeddedPayload(): unknown {
@@ -1351,6 +1444,29 @@ function readEmbeddedPayload(): unknown {
   } catch {
     return null;
   }
+}
+
+function readRepoContextFromUrl(): RepoContext | null {
+  const segments = window.location.pathname
+    .split("/")
+    .filter(Boolean)
+    .map(decodeSegment);
+  if (segments.length < 2) return null;
+
+  const owner = segments[0];
+  const repo = segments[1];
+  if (!owner || !repo) return null;
+
+  let ref = "";
+  let path = "";
+  if (segments.length >= 4 && (segments[2] === "tree" || segments[2] === "blob")) {
+    ref = segments[3];
+    path = segments.slice(4).join("/");
+  }
+
+  if (!ref) return null;
+
+  return { owner, repo, ref, path };
 }
 
 function readRepoContext(): RepoContext | null {
@@ -1378,6 +1494,10 @@ function readRepoContext(): RepoContext | null {
     if (typeof owner === "string" && typeof name === "string" && typeof ref === "string") {
       value = { owner, repo: name, ref, path };
     }
+  }
+
+  if (!value) {
+    value = readRepoContextFromUrl();
   }
 
   repoContextCache = { href, value };
