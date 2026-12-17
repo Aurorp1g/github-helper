@@ -146,6 +146,7 @@ export const languageIcons: LanguageIcon[] = [
   { name: 'pdf', ids: ['pdf'] },
   { name: 'powershell', ids: ['powershell'] },
   { name: 'pug', ids: ['jade'] },
+  { name: 'qml', ids: ['qml'] },
   { name: 'r', ids: ['r', 'rsweave'] },
   { name: 'rust', ids: ['rust'] },
   { name: 'database', ids: ['sql'] },

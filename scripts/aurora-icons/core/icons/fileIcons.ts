@@ -120,6 +120,7 @@ export const fileIcons: FileIcons = {
     },
     { name: 'simulink', fileExtensions: ['slx'] },
     { name: 'quarto', fileExtensions: ['qmd'] },
+    { name: 'qml', fileExtensions: ['qml'] },
     { name: 'twine', fileExtensions: ['tw', 'twee'] },
     {
       name: 'yaml',
